@@ -154,9 +154,12 @@ primeiro, decisões de produto do dono do projeto por último.
       teste local, pra centralizar num único ponto de entrada pra quem for contribuir.
 - [x] Remover linha comentada obsoleta em `.gitignore` (regra de exclusão de PDFs de notas
       fiscais deixada comentada em vez de removida).
-- [ ] Formalizar o bloco "🚧 future work" do `README.md` raiz (Genie Space, alertas
-      Slack/e-mail, CRM/Next-Best-Action/LTV) como itens rastreáveis aqui, com decisão de
-      escopo/prioridade de cada um.
+- [blocked: requer decisão do dono do projeto sobre escopo/prioridade de cada item] Formalizar
+      o bloco "🚧 future work" do `README.md` raiz (Genie Space, alertas Slack/e-mail,
+      CRM/Next-Best-Action/LTV) como itens rastreáveis aqui, com decisão de escopo/prioridade
+      de cada um. Simplesmente copiar os 3 bullets pro roadmap sem decidir escopo/prioridade
+      seria uma versão degradada do que o item pede (regra 4); a decisão de quais desses
+      recursos entram no roadmap, e em que ordem, é do dono do projeto, não do agente.
 - [x] Corrigir e-mail de contato inconsistente no `README.md` raiz. **Decisão do dono do
       projeto**: não expor e-mail pessoal em documento público — removida a linha de e-mail
       da seção Contact, mantendo GitHub e LinkedIn como canais de contato.
