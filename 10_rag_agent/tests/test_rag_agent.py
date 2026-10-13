@@ -1,7 +1,8 @@
 """Testes básicos do RAG Agent."""
 import pytest
+import os
 import sys
-sys.path.append('/Workspace/Users/<seu_usuario>/ai-credit-risk-platform-databricks/10_rag_agent')
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 
 from src.rag_agent import RAGAgent
 from src.vector_search import VectorSearch

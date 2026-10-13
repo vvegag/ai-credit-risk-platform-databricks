@@ -5,8 +5,11 @@
 [![Delta Lake](https://img.shields.io/badge/Delta-Lake-00ADD4?logo=delta&logoColor=white)](https://delta.io)
 [![Python](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white)](https://python.org)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Tests](https://github.com/vvegag/ai-credit-risk-platform-databricks/actions/workflows/tests.yml/badge.svg)](https://github.com/vvegag/ai-credit-risk-platform-databricks/actions/workflows/tests.yml)
 
 > 🎯 **End-to-end Machine Learning platform** for credit risk prediction, delinquency forecasting, and automated document validation using **Databricks Lakehouse**.
+>
+> 🔧 Actively developed — see the [commit history](https://github.com/vvegag/ai-credit-risk-platform-databricks/commits/main) for ongoing improvements (hyperparameter tuning, Model Registry governance, data-quality constraints, and more).
 
 ---
 
@@ -39,23 +42,27 @@ Performance numbers depend on the specific synthetic data run — see [Results](
 
 ### 🏗️ Architecture
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                    GOLD LAYER (Business)                    │
-│  • Predictions  • Forecasts  • Monitoring Logs  • RAG Docs  │
-└─────────────────────────────────────────────────────────────┘
-                              ▲
-                              │
-┌─────────────────────────────────────────────────────────────┐
-│                   SILVER LAYER (Enriched)                   │
-│           • Enriched Invoices  • ML Features                │
-└─────────────────────────────────────────────────────────────┘
-                              ▲
-                              │
-┌─────────────────────────────────────────────────────────────┐
-│                    BRONZE LAYER (Raw)                       │
-│          • Clients  • Invoices  • Transactions              │
-└─────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart BT
+    subgraph BRONZE["🥉 BRONZE — Raw"]
+        B1[Clients]
+        B2[Invoices]
+        B3[Transactions]
+    end
+
+    subgraph SILVER["🥈 SILVER — Enriched"]
+        S1[Enriched Invoices]
+        S2[ML Features]
+    end
+
+    subgraph GOLD["🥇 GOLD — Business"]
+        G1[Predictions]
+        G2[Forecasts]
+        G3[Monitoring Logs]
+        G4[RAG Docs]
+    end
+
+    BRONZE --> SILVER --> GOLD
 ```
 
 **Medallion Architecture** with Delta Lake for ACID transactions and Unity Catalog for governance.
@@ -303,6 +310,7 @@ Contributions are welcome! Please:
 
 **Valdomiro Vega**
 
+- 📧 Email: valdomiro.vega@alumni.usp.br
 - 💼 GitHub: [@vvegag](https://github.com/vvegag) — open an issue or PR here
 - 🔗 LinkedIn: [valdomiro-vega](https://linkedin.com/in/valdomiro-vega)
 

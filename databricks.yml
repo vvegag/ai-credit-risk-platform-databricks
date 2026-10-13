@@ -305,7 +305,7 @@ resources:
       # sucesso/fracasso na UI, sem notificar ninguém).
       email_notifications:
         on_failure:
-          - valdomirovega@gmail.com
+          - valdomiro.vega@alumni.usp.br
 
       schedule:
         quartz_cron_expression: "0 0 6 ? * MON"   # segundas-feiras, 6h — retreino/scoring semanal

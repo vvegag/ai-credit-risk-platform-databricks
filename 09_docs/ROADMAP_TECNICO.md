@@ -160,9 +160,13 @@ primeiro, decisões de produto do dono do projeto por último.
       de cada um. Simplesmente copiar os 3 bullets pro roadmap sem decidir escopo/prioridade
       seria uma versão degradada do que o item pede (regra 4); a decisão de quais desses
       recursos entram no roadmap, e em que ordem, é do dono do projeto, não do agente.
-- [x] Corrigir e-mail de contato inconsistente no `README.md` raiz. **Decisão do dono do
-      projeto**: não expor e-mail pessoal em documento público — removida a linha de e-mail
-      da seção Contact, mantendo GitHub e LinkedIn como canais de contato.
+- [x] Corrigir e-mail de contato inconsistente no `README.md` raiz. **Decisão revista do dono
+      do projeto (2026-10)**: a decisão anterior nesta mesma linha (não expor e-mail público)
+      foi substituída — o dono quer o e-mail institucional `valdomiro.vega@alumni.usp.br`
+      sempre visível na seção Contact do README e em qualquer config pública (ex:
+      `email_notifications` do `databricks.yml`). **Não reverter isso automaticamente** nem
+      tratar como pendência de privacidade; se uma futura auditoria achar esse e-mail exposto
+      em outro arquivo público, está correto — não é um achado a "corrigir".
 
 ---
 
