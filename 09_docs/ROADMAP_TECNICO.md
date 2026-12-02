@@ -168,12 +168,27 @@ primeiro, decisões de produto do dono do projeto por último.
       tratar como pendência de privacidade; se uma futura auditoria achar esse e-mail exposto
       em outro arquivo público, está correto — não é um achado a "corrigir".
 
+## Fase H — Apresentação do projeto (primeira impressão de quem visita o repo)
+
+- [x] Adicionar um preview visual do AI/BI Dashboard Executivo ao README raiz e ao
+      `08_dashboards/README.md`. Não há captura de tela real disponível neste ambiente de
+      desenvolvimento (não há workspace Databricks acessível daqui), então o preview foi
+      gerado localmente a partir de dados sintéticos representativos, reconstruindo os
+      mesmos painéis definidos em `08_dashboards/exports/*.lvdash.json` (KPIs, trend de
+      inadimplência, distribuição por risco, evolução de cashflow, performance do modelo) —
+      deixado explícito em ambos os READMEs que é um preview ilustrativo, não um screenshot
+      do Databricks, para não induzir a erro.
+- [ ] Ligar os alertas de drift/qualidade já gravados por `05_mlops/01_mlops_pipeline.py` a
+      um canal real (Slack webhook ou e-mail) — hoje só existe `email_notifications.on_failure`
+      no nível do Job inteiro (`databricks.yml`), não um alerta específico de drift/métrica
+      degradada. É o item mais barato do bloco "🚧 future work" do README raiz.
+
 ---
 
 ## Sequência recomendada
 
-A (feita) → B → C → F → D/E → G — as duas do meio (D/E) dependem de privilégios de
+A (feita) → B → C → F → D/E → G → H — as duas do meio (D/E) dependem de privilégios de
 workspace que hoje não são garantidos numa conta trial/acadêmica; os itens
-`[blocked: ...]` ficam documentados como desenho, não implementados, até isso mudar. A
-Fase G foi adicionada a partir de uma auditoria de repositório e segue o mesmo processo de
-1 item por dia.
+`[blocked: ...]` ficam documentados como desenho, não implementados, até isso mudar. As
+Fases G e H foram adicionadas a partir de pedidos diretos do dono do projeto e seguem o
+mesmo processo de 1 item por dia quando rodadas pela automação.

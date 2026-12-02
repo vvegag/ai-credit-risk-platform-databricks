@@ -5,6 +5,13 @@
 ## 📋 Visão Geral
 Esta pasta contém os dashboards Lakeview (Databricks) para visualização e análise de risco de crédito e inadimplência.
 
+![Preview do Dashboard Executivo](exports/dashboard_preview.png)
+
+> Preview ilustrativo gerado localmente (`exports/dashboard_preview.png`) a partir de dados sintéticos
+> representativos, reconstruindo os mesmos painéis definidos em
+> `Dashboard Executivo - Inadimplência e Risco Financeiro.lvdash.json` — não é um screenshot do
+> Databricks (não há captura disponível neste ambiente de desenvolvimento).
+
 ## 📁 Estrutura
 
 ```

@@ -11,6 +11,13 @@
 >
 > 🔧 Actively developed — see the [commit history](https://github.com/vvegag/ai-credit-risk-platform-databricks/commits/main) for ongoing improvements (hyperparameter tuning, Model Registry governance, data-quality constraints, and more).
 
+![Executive Dashboard preview](08_dashboards/exports/dashboard_preview.png)
+
+<sub>Illustrative preview built locally from representative synthetic data, reconstructing the panels
+defined in the actual AI/BI dashboard export (`08_dashboards/exports/*.lvdash.json`) — not a live
+Databricks screenshot (no workspace capture available in this dev environment). See
+[`08_dashboards/README.md`](08_dashboards/README.md) for the real dashboard spec.</sub>
+
 ---
 
 ## 📊 Overview
