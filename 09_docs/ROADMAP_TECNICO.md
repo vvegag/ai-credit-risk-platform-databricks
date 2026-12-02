@@ -186,12 +186,34 @@ primeiro, decisões de produto do dono do projeto por último.
       se o scope não existir — o alerta continua gravado em `model_alerts` de qualquer forma.
       Setup documentado em `09_docs/GUIA_USO.md` ("E-mail Alerts for Drift/Performance").
 
+## Fase I — Débito técnico pequeno (governança de modelo, docs, ambiente local)
+
+- [ ] Model Card formal para o classificador (`04_modeling/01_modelo_classificacao_risco.py`),
+      seguindo o mesmo padrão já usado no forecast (`04_modeling/03_modelo_forecast_cashflow.py`,
+      seção "Model Card: metodologia do forecast") — artefato JSON via `mlflow.log_dict`
+      descrevendo metodologia, features usadas, threshold de decisão, limitações conhecidas
+      (dados sintéticos, janela de treino). Hoje o classificador só loga métricas soltas
+      (accuracy/precision/recall/AUC/KS), sem esse artefato de documentação.
+- [ ] Documentar em `09_docs/GUIA_USO.md` (seção Troubleshooting) que `pytest tests/` local
+      exige **Java 17+** para rodar com o PySpark atual (`pip install pyspark` resolve pra
+      4.x, que não roda em Java 8) — achado real durante o desenvolvimento deste roadmap:
+      ambiente local só tinha Java 8, testes com SparkSession travavam/falhavam sem erro
+      claro. Mencionar que o CI (`.github/workflows/tests.yml`) já usa Java 17 via
+      `actions/setup-java`, então isso só afeta quem roda localmente.
+- [ ] Teste leve (sem SMTP real) para `enviar_alertas_por_email()` em
+      `05_mlops/01_mlops_pipeline.py` — mockar `dbutils.secrets.get` e `smtplib.SMTP`,
+      validar que alertas `low`/`medium` NÃO disparam e-mail e que `high`/`critical` sim,
+      e que uma exceção ao buscar o secret scope não propaga (falha silenciosa documentada).
+- [ ] Documentar a tabela `model_alerts` em `09_docs/DICIONARIO_DADOS.md` — hoje só
+      `model_metrics`/`model_alerts`/`model_versions` aparecem juntas num parágrafo corrido,
+      sem o detalhamento de colunas que outras tabelas gold têm.
+
 ---
 
 ## Sequência recomendada
 
-A (feita) → B → C → F → D/E → G → H — as duas do meio (D/E) dependem de privilégios de
+A (feita) → B → C → F → D/E → G → H → I — as duas do meio (D/E) dependem de privilégios de
 workspace que hoje não são garantidos numa conta trial/acadêmica; os itens
 `[blocked: ...]` ficam documentados como desenho, não implementados, até isso mudar. As
-Fases G e H foram adicionadas a partir de pedidos diretos do dono do projeto e seguem o
+Fases G, H e I foram adicionadas a partir de pedidos diretos do dono do projeto e seguem o
 mesmo processo de 1 item por dia quando rodadas pela automação.
