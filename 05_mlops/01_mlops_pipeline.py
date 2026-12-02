@@ -45,6 +45,8 @@ import numpy as np
 import pickle
 from datetime import datetime, timedelta
 import json
+import smtplib
+from email.mime.text import MIMEText
 
 # Machine Learning
 import xgboost as xgb
@@ -112,6 +114,17 @@ ALERT_THRESHOLDS = {
     "volume_min": 50,
     "volume_max": 2000
 }
+
+# E-mail de alerta — mesmo endereço já usado em email_notifications.on_failure do
+# databricks.yml, por decisão do dono do projeto (um único destino pra falha de Job e
+# alerta de drift/performance). Credenciais SMTP do remetente ficam num Secret Scope,
+# nunca hardcoded — ver "Alertas por E-mail" em 09_docs/GUIA_USO.md para como criar o
+# scope. Se o scope não existir (ex: ambiente de dev sem secrets configurados), o envio
+# falha de forma silenciosa (log de aviso) sem quebrar o pipeline — mesmo padrão de
+# fallback usado no registro de modelo (UC Registry -> Volume).
+EMAIL_ALERTA = "valdomiro.vega@alumni.usp.br"
+SECRET_SCOPE_SMTP = "credit_risk_alerts"
+EMAIL_SEVERITY_MINIMA = {"high", "critical"}  # não manda e-mail pra low/medium, só grava na tabela
 
 # MLflow — experimento nomeado nosso, sem artifact_location explícito. O experimento padrão
 # do notebook usa DBFS root (bloqueado nesta conta); um artifact_location em Volume UC
@@ -869,6 +882,58 @@ print(f"✅ Tabela criada: {TABLE_ALERTS}")
 
 # COMMAND ----------
 
+# DBTITLE 1,📧 Função: Enviar Alerta por E-mail
+def enviar_alertas_por_email(alerts, destinatario=EMAIL_ALERTA, scope=SECRET_SCOPE_SMTP):
+    """
+    Envia um e-mail de alerta para cada alerta de severidade high/critical.
+
+    Credenciais SMTP (remetente + senha de app) vêm de um Secret Scope do Databricks,
+    nunca hardcoded no notebook. Se o scope não existir (conta sem secrets configurados),
+    falha de forma silenciosa — o alerta já está gravado em TABLE_ALERTS de qualquer forma,
+    o e-mail é só um canal adicional de notificação, não a fonte de verdade.
+    """
+    relevantes = [a for a in alerts if a['severity'] in EMAIL_SEVERITY_MINIMA]
+    if not relevantes:
+        return
+
+    try:
+        smtp_host = dbutils.secrets.get(scope=scope, key="smtp_host")
+        smtp_port = int(dbutils.secrets.get(scope=scope, key="smtp_port"))
+        smtp_user = dbutils.secrets.get(scope=scope, key="smtp_user")
+        smtp_password = dbutils.secrets.get(scope=scope, key="smtp_password")
+    except Exception as e:
+        print(f"⚠️ Envio de e-mail pulado — Secret Scope '{scope}' indisponível ({e}). "
+              f"Alertas continuam gravados em {TABLE_ALERTS} normalmente.")
+        return
+
+    severity_icon = {"low": "ℹ️", "medium": "⚠️", "high": "🔴", "critical": "🚨"}
+
+    for alert in relevantes:
+        corpo = (
+            f"{severity_icon[alert['severity']]} Alerta {alert['severity'].upper()} — "
+            f"{alert['alert_type']}\n\n"
+            f"{alert['message']}\n\n"
+            f"Métrica: {alert['metric_name']}\n"
+            f"Valor atual: {alert['current_value']:.4f}\n"
+            f"Threshold: {alert['threshold_value']:.4f}\n"
+            f"Timestamp: {alert['timestamp']}\n"
+        )
+        msg = MIMEText(corpo, _charset="utf-8")
+        msg["Subject"] = f"[Credit Risk MLOps] Alerta {alert['severity'].upper()} — {alert['alert_type']}"
+        msg["From"] = smtp_user
+        msg["To"] = destinatario
+
+        try:
+            with smtplib.SMTP(smtp_host, smtp_port, timeout=15) as server:
+                server.starttls()
+                server.login(smtp_user, smtp_password)
+                server.sendmail(smtp_user, [destinatario], msg.as_string())
+            print(f"   📧 E-mail de alerta enviado para {destinatario} ({alert['alert_id']})")
+        except Exception as e:
+            print(f"   ⚠️ Falha ao enviar e-mail do alerta {alert['alert_id']}: {e}")
+
+# COMMAND ----------
+
 # DBTITLE 1,🔔 Função: Verificar Alertas
 def check_alerts(metrics, drift_results, thresholds=ALERT_THRESHOLDS):
     """
@@ -999,6 +1064,8 @@ def check_alerts(metrics, drift_results, thresholds=ALERT_THRESHOLDS):
         for alert in alerts:
             severity_icon = {"low": "ℹ️", "medium": "⚠️", "high": "🔴", "critical": "🚨"}[alert['severity']]
             print(f"   {severity_icon} [{alert['alert_type'].upper()}] {alert['message']}")
+
+        enviar_alertas_por_email(alerts)
     else:
         print("✅ Nenhum alerta detectado")
     

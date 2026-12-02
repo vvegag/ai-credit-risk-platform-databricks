@@ -286,10 +286,13 @@ Exact metric values depend on the specific synthetic run — check the MLflow ex
       interval and significance check (`07_monitoring/02_validacao_ab_intervencao_cobranca.py`). Runs on
       a clearly-labeled **synthetic** control/treatment simulation, since no real intervention log exists
       in this project; the statistical test itself works unchanged against real data
+- [x] **E-mail alerts** wired to the drift/performance checks in `05_mlops/01_mlops_pipeline.py` —
+      `high`/`critical` severity alerts trigger an e-mail (SMTP credentials via Databricks Secret
+      Scope, never hardcoded) in addition to the existing `model_alerts` table write; see
+      [GUIA_USO.md](09_docs/GUIA_USO.md#-e-mail-alerts-for-driftperformance) for setup
 
 ### 🚧 Documented as future work (not built in this repo)
 - [ ] **Genie Space** for self-service natural-language analytics
-- [ ] **Slack/email alerts** wired to the drift/alerts tables already produced by `05_mlops/01_mlops_pipeline.py`
 - [ ] CRM integration (Salesforce), Next Best Action, Lifetime Value (LTV) prediction
 
 ---

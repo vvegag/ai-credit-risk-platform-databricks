@@ -178,10 +178,13 @@ primeiro, decisões de produto do dono do projeto por último.
       inadimplência, distribuição por risco, evolução de cashflow, performance do modelo) —
       deixado explícito em ambos os READMEs que é um preview ilustrativo, não um screenshot
       do Databricks, para não induzir a erro.
-- [ ] Ligar os alertas de drift/qualidade já gravados por `05_mlops/01_mlops_pipeline.py` a
-      um canal real (Slack webhook ou e-mail) — hoje só existe `email_notifications.on_failure`
-      no nível do Job inteiro (`databricks.yml`), não um alerta específico de drift/métrica
-      degradada. É o item mais barato do bloco "🚧 future work" do README raiz.
+- [x] Ligar os alertas de drift/qualidade já gravados por `05_mlops/01_mlops_pipeline.py` a
+      um canal real. Implementado via **e-mail** (não Slack — decisão do dono do projeto):
+      `enviar_alertas_por_email()` dispara pra `high`/`critical`, credenciais SMTP num Secret
+      Scope (`credit_risk_alerts`), destinatário = mesmo e-mail já usado em
+      `email_notifications.on_failure` do `databricks.yml`. Falha silenciosa (log de aviso)
+      se o scope não existir — o alerta continua gravado em `model_alerts` de qualquer forma.
+      Setup documentado em `09_docs/GUIA_USO.md` ("E-mail Alerts for Drift/Performance").
 
 ---
 

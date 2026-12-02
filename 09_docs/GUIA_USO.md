@@ -161,6 +161,43 @@ into the scheduled Job defined in `databricks.yml`.
 
 ---
 
+## 📧 E-mail Alerts for Drift/Performance
+
+`check_alerts()` in `05_mlops/01_mlops_pipeline.py` always logs every alert to
+`credit_risk.gold.model_alerts`, regardless of severity. For `high`/`critical` severity, it also
+calls `enviar_alertas_por_email()`, which sends a notification e-mail — a separate channel from the
+Job-level `email_notifications.on_failure` already configured in `databricks.yml` (that one fires
+only when a task *fails to run*; this one fires when a task runs fine but the **model itself**
+degrades — drift, AUC-ROC drop, F1 drop, volume anomaly).
+
+### One-time setup: SMTP Secret Scope
+
+The sender's SMTP credentials are never hardcoded — they're read from a Databricks Secret Scope
+named `credit_risk_alerts` (see `SECRET_SCOPE_SMTP` in the notebook). Create it once per workspace:
+
+```bash
+databricks secrets create-scope credit_risk_alerts
+databricks secrets put-secret credit_risk_alerts smtp_host --string-value smtp.gmail.com
+databricks secrets put-secret credit_risk_alerts smtp_port --string-value 587
+databricks secrets put-secret credit_risk_alerts smtp_user --string-value "<sender-email>"
+databricks secrets put-secret credit_risk_alerts smtp_password --string-value "<app-password>"
+```
+
+For Gmail, `smtp_password` must be an
+[App Password](https://myaccount.google.com/apppasswords) (2-Step Verification enabled on the
+sender account), not the account's login password. Any SMTP provider works the same way — just
+change `smtp_host`/`smtp_port`.
+
+The recipient is fixed to `EMAIL_ALERTA` in the notebook (currently
+`valdomiro.vega@alumni.usp.br`, the same address already used for Job-failure notifications in
+`databricks.yml`) — change that constant, not the secret scope, to redirect alerts.
+
+**If the scope doesn't exist** (e.g. a fresh dev workspace), `enviar_alertas_por_email()` catches
+the exception, prints a warning, and returns — the alert is still recorded in `model_alerts`
+either way; e-mail is an additional notification channel, not the source of truth.
+
+---
+
 ## 🔀 Switching Databricks Accounts/Workspaces
 
 The project was built to be account-agnostic on purpose — every table reference is parameterized
