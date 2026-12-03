@@ -188,12 +188,20 @@ primeiro, decisões de produto do dono do projeto por último.
 
 ## Fase I — Débito técnico pequeno (governança de modelo, docs, ambiente local)
 
-- [ ] Model Card formal para o classificador (`04_modeling/01_modelo_classificacao_risco.py`),
+- [x] Model Card formal para o classificador (`04_modeling/01_modelo_classificacao_risco.py`),
       seguindo o mesmo padrão já usado no forecast (`04_modeling/03_modelo_forecast_cashflow.py`,
       seção "Model Card: metodologia do forecast") — artefato JSON via `mlflow.log_dict`
       descrevendo metodologia, features usadas, threshold de decisão, limitações conhecidas
       (dados sintéticos, janela de treino). Hoje o classificador só loga métricas soltas
       (accuracy/precision/recall/AUC/KS), sem esse artefato de documentação.
+      **Implementado**: `model_card.json` logado na mesma run de treino, cobrindo definição do
+      problema/target, features base usadas e excluídas (com motivo), metodologia de
+      tuning/split (deixando explícito que o split 80/20 é aleatório estratificado sobre um
+      snapshot único, não temporal), hiperparâmetros finais, métricas de teste, e uma seção
+      `threshold_decisao` que documenta a lacuna real entre o threshold de produção (0.50,
+      padrão do XGBoost) e o threshold ótimo de F1 já calculado no notebook mas não aplicado
+      às predições — e `limitacoes_conhecidas` (dados sintéticos, ausência de split temporal,
+      KS possivelmente inflado, gap de threshold).
 - [ ] Documentar em `09_docs/GUIA_USO.md` (seção Troubleshooting) que `pytest tests/` local
       exige **Java 17+** para rodar com o PySpark atual (`pip install pyspark` resolve pra
       4.x, que não roda em Java 8) — achado real durante o desenvolvimento deste roadmap:

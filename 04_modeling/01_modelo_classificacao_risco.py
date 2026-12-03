@@ -965,6 +965,76 @@ mlflow.log_metrics({
 # Tabela de decis como artefato (não é um único número, não cabe em log_metric) — mesmo
 # padrão do Model Card em 04_modeling/03_modelo_forecast_cashflow.py (mlflow.log_dict).
 mlflow.log_dict(tabela_decis.to_dict(orient='records'), "tabela_decis.json")
+
+# Model Card: mesmo padrão (artefato JSON via mlflow.log_dict, na mesma run) já usado em
+# 04_modeling/03_modelo_forecast_cashflow.py ("Model Card: metodologia do forecast") —
+# documenta metodologia, features e limitações de forma rastreável, sem depender de quem
+# treinou o modelo estar disponível depois para explicar as premissas.
+model_card = {
+    "modelo": "XGBoost Classifier",
+    "gerado_em": datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+    "run_id": mlflow_run.info.run_id,
+    "problema": {
+        "tipo": "classificação binária",
+        "target": "inadimplente (1 se taxa_inadimplencia > 40%, senão 0)",
+        "taxa_positivos_pct": round(float(df_pd['inadimplente'].mean() * 100), 2),
+    },
+    "features": {
+        "total_features_base": len(feature_cols),
+        "features_categoricas_one_hot": categorical_features,
+        "features_excluidas": cols_to_drop,
+        "motivo_exclusao": "identificadores/texto (id_cliente, cnpj, nome), categóricas "
+                            "derivadas (categoria_rfm, perfil_comportamental, categoria_risco) "
+                            "e taxa_inadimplencia/categoria_risco por leakage perfeito com o "
+                            "target — ver seção 'Análise de Target Leakage' do notebook",
+    },
+    "treino": {
+        "otimizacao_hiperparametros": "Optuna (TPESampler) + StratifiedKFold 5-fold sobre "
+                                       "X_train, otimizando AUC-ROC médio",
+        "optuna_n_trials": N_TRIALS,
+        "cv_auc_mean": round(float(study.best_value), 4),
+        "hiperparametros_finais": params,
+        "split_treino_teste": "80/20 aleatório estratificado (train_test_split, random_state=42) "
+                               "sobre um snapshot único dos dados sintéticos — NÃO é um split "
+                               "temporal (não há holdout de período mais recente para validar "
+                               "estabilidade ao longo do tempo)",
+        "scale_pos_weight": round(float(scale_pos_weight), 4),
+    },
+    "threshold_decisao": {
+        "threshold_producao": 0.50,
+        "descricao_producao": "predições salvas em gold.model_predictions e model.predict() "
+                               "usam o threshold padrão do XGBoost (0.50), não o threshold "
+                               "ótimo abaixo",
+        "threshold_otimo_f1_encontrado": round(float(best_threshold), 2),
+        "f1_no_threshold_otimo": round(float(best_f1), 4),
+        "f1_no_threshold_producao": round(float(f1), 4),
+        "nota": "threshold ótimo é calculado e reportado (seção 'Threshold Tuning') mas NÃO "
+                "é aplicado às predições de produção — ajuste de negócio pendente de decisão "
+                "do dono do projeto sobre o trade-off entre falso positivo e falso negativo",
+    },
+    "metricas_teste": {
+        "accuracy": round(float(accuracy), 4),
+        "precision": round(float(precision), 4),
+        "recall": round(float(recall), 4),
+        "f1_score": round(float(f1), 4),
+        "auc_roc": round(float(roc_auc), 4),
+        "ks_treino": round(float(ks_treino), 4),
+        "ks_teste": round(float(ks_teste), 4),
+        "ks_diff_treino_teste": round(float(ks_diff), 4),
+    },
+    "limitacoes_conhecidas": [
+        "Dados sintéticos — métricas não representam performance em dados reais de produção",
+        "Split treino/teste é aleatório estratificado sobre um snapshot único, não temporal — "
+        "não valida estabilidade do modelo em dados futuros/mais recentes",
+        "KS de teste pode estar inflado pela separabilidade artificial dos dados sintéticos "
+        "(ver alerta de KS suspeito no notebook, limiar 0.70)",
+        "Threshold de produção (0.50) não é o threshold ótimo de F1-score encontrado na "
+        "tunagem — ver 'threshold_decisao' acima",
+    ],
+}
+mlflow.log_dict(model_card, "model_card.json")
+print("📄 Model Card salvo como artefato MLflow: model_card.json")
+
 signature = infer_signature(X_train, model.predict(X_train))
 
 from mlflow.tracking import MlflowClient
@@ -1143,6 +1213,7 @@ else:
 print(f"  • Tabela de predições: {table_name}")
 print(f"  • Plots e métricas: /tmp/ (10 arquivos)")
 print(f"  • Feature importance: /tmp/feature_importance.csv")
+print(f"  • Model Card: model_card.json (artefato MLflow da run {mlflow_run.info.run_id})")
 
 print("\n🚀 PRÓXIMOS PASSOS (FASE 4 - MLOps):")
 print("  1. Criar pipeline de re-treinamento automatizado")
