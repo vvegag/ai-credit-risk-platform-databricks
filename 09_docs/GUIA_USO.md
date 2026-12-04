@@ -242,3 +242,10 @@ each one depends on the previous (Bronze → Silver → Gold aggregates → RFM 
 (`SELECT categoria_risco, COUNT(*) FROM credit_risk.bronze.clientes GROUP BY categoria_risco`,
 should be roughly 70/20/10 for a fresh synthetic run),  then check for drift via
 `07_monitoring/01_drift_detection.py`.
+
+**`pytest tests/` hangs or fails silently with no clear error locally** — this is almost always
+a Java version mismatch, not a code or test problem. `pip install pyspark` currently resolves to
+PySpark 4.x, which requires **Java 17+**; it won't run on Java 8. Check your local JDK with
+`java -version` and install/switch to Java 17+ if needed. The CI pipeline
+(`.github/workflows/tests.yml`) already pins Java 17 via `actions/setup-java`, so this only
+affects running the suite locally.

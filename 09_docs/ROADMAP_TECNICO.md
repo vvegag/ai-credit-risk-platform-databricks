@@ -202,7 +202,7 @@ primeiro, decisões de produto do dono do projeto por último.
       padrão do XGBoost) e o threshold ótimo de F1 já calculado no notebook mas não aplicado
       às predições — e `limitacoes_conhecidas` (dados sintéticos, ausência de split temporal,
       KS possivelmente inflado, gap de threshold).
-- [ ] Documentar em `09_docs/GUIA_USO.md` (seção Troubleshooting) que `pytest tests/` local
+- [x] Documentar em `09_docs/GUIA_USO.md` (seção Troubleshooting) que `pytest tests/` local
       exige **Java 17+** para rodar com o PySpark atual (`pip install pyspark` resolve pra
       4.x, que não roda em Java 8) — achado real durante o desenvolvimento deste roadmap:
       ambiente local só tinha Java 8, testes com SparkSession travavam/falhavam sem erro
