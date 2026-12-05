@@ -208,10 +208,20 @@ primeiro, decisões de produto do dono do projeto por último.
       ambiente local só tinha Java 8, testes com SparkSession travavam/falhavam sem erro
       claro. Mencionar que o CI (`.github/workflows/tests.yml`) já usa Java 17 via
       `actions/setup-java`, então isso só afeta quem roda localmente.
-- [ ] Teste leve (sem SMTP real) para `enviar_alertas_por_email()` em
+- [x] Teste leve (sem SMTP real) para `enviar_alertas_por_email()` em
       `05_mlops/01_mlops_pipeline.py` — mockar `dbutils.secrets.get` e `smtplib.SMTP`,
       validar que alertas `low`/`medium` NÃO disparam e-mail e que `high`/`critical` sim,
       e que uma exceção ao buscar o secret scope não propaga (falha silenciosa documentada).
+      **Implementado**: `tests/test_mlops_pipeline.py`, reusando `load_notebook_functions`
+      (Fase C) para extrair só `enviar_alertas_por_email` do notebook via AST. Como essa
+      função referencia constantes de módulo fora dela (inclusive como default de
+      parâmetro, avaliado na própria definição), `load_notebook_functions` ganhou um
+      parâmetro opcional `extra_globals` para injetá-las no namespace do `exec`. Também
+      passou a filtrar os `import`s copiados para só os de fato usados pelas funções
+      pedidas (preservando sempre `from x import *`) — sem isso, extrair uma função deste
+      notebook puxaria `xgboost`/`sklearn`/`mlflow`/`pandas`/`scipy` sem necessidade,
+      exigindo essas dependências pesadas no `pytest` da CI só por causa do `import` no
+      topo do arquivo.
 - [ ] Documentar a tabela `model_alerts` em `09_docs/DICIONARIO_DADOS.md` — hoje só
       `model_metrics`/`model_alerts`/`model_versions` aparecem juntas num parágrafo corrido,
       sem o detalhamento de colunas que outras tabelas gold têm.

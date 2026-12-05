@@ -67,12 +67,48 @@ def mock_dbutils():
     return MockDbutils()
 
 
-def load_notebook_functions(rel_path, function_names):
+class _NameCollector(ast.NodeVisitor):
+    """Coleta todo `ast.Name` referenciado numa subárvore (inclui a base de atributos, ex.
+    `mlflow.xgboost.log_model` conta como uso de `mlflow`, via o `Name` dentro do `Attribute`)."""
+
+    def __init__(self):
+        self.names = set()
+
+    def visit_Name(self, node):
+        self.names.add(node.id)
+
+
+def _import_bound_names(import_node):
+    """Nomes que um `Import`/`ImportFrom` liga no namespace (considerando `as`)."""
+    return [
+        alias.asname or alias.name.split(".")[0]
+        for alias in import_node.names
+        if alias.name != "*"
+    ]
+
+
+def _is_star_import(import_node):
+    return isinstance(import_node, ast.ImportFrom) and any(a.name == "*" for a in import_node.names)
+
+
+def load_notebook_functions(rel_path, function_names, extra_globals=None):
     """Extrai definições de função puras de um notebook Databricks (`.py`) sem executar o
     resto do script — que depende de `dbutils.widgets`/`spark.table` reais e não roda fora
     de um workspace. Usa AST pra isolar só os `FunctionDef` pedidos (e os `import`s do
     módulo, dos quais eles dependem) em vez de duplicar a lógica no teste, que divergiria do
-    notebook real com o tempo (o mesmo risco que motivou `test_leakage_consistency.py`)."""
+    notebook real com o tempo (o mesmo risco que motivou `test_leakage_consistency.py`).
+
+    Só os `import`s cujo nome é de fato referenciado pelas funções pedidas são incluídos
+    (exceto `from x import *`, sempre mantido, já que não dá pra saber que nomes ele traz sem
+    executar) — evita puxar dependências pesadas e não usadas por essas funções (ex:
+    `xgboost`/`mlflow`/`pandas` de `05_mlops/01_mlops_pipeline.py` ao extrair só
+    `enviar_alertas_por_email`, que não usa nenhuma delas).
+
+    `extra_globals` (dict opcional) injeta valores no namespace antes do `exec` — necessário
+    quando a função extraída referencia constantes de módulo definidas fora dela (ex:
+    `enviar_alertas_por_email(alerts, destinatario=EMAIL_ALERTA, ...)` em
+    `05_mlops/01_mlops_pipeline.py`, onde `EMAIL_ALERTA` é avaliado como default de parâmetro
+    na própria definição da função, não em tempo de chamada)."""
     file_path = REPO_ROOT / rel_path
     source = file_path.read_text(encoding="utf-8")
     lines = [
@@ -81,7 +117,7 @@ def load_notebook_functions(rel_path, function_names):
     ]
     tree = ast.parse("\n".join(lines), filename=str(file_path))
 
-    imports = [node for node in tree.body if isinstance(node, (ast.Import, ast.ImportFrom))]
+    all_imports = [node for node in tree.body if isinstance(node, (ast.Import, ast.ImportFrom))]
     wanted = set(function_names)
     functions = [
         node for node in tree.body
@@ -90,9 +126,18 @@ def load_notebook_functions(rel_path, function_names):
     missing = wanted - {node.name for node in functions}
     assert not missing, f"{rel_path}: funções não encontradas: {sorted(missing)}"
 
+    used_names = _NameCollector()
+    for func in functions:
+        used_names.visit(func)
+
+    imports = [
+        node for node in all_imports
+        if _is_star_import(node) or used_names.names.intersection(_import_bound_names(node))
+    ]
+
     module = ast.Module(body=imports + functions, type_ignores=[])
     ast.fix_missing_locations(module)
 
-    namespace = {}
+    namespace = dict(extra_globals or {})
     exec(compile(module, filename=str(file_path), mode="exec"), namespace)
     return {name: namespace[name] for name in function_names}
