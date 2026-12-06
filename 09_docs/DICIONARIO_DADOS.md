@@ -127,9 +127,37 @@ atomic text.
 Output of `07_monitoring/01_drift_detection.py`: one row per run with drift/prediction summary
 stats (`percentual_drift`, `risco_critico_pct`, `alerta_drift`, `alerta_risco`, `status_geral`, ...).
 
-#### `model_metrics`, `model_alerts`, `model_versions`
-Produced by `05_mlops/01_mlops_pipeline.py` — production metrics history, active alerts, and
-model version/governance records. See that notebook for the exact schema (it's self-documenting:
+#### `model_alerts`
+Produced by `05_mlops/01_mlops_pipeline.py` (`verificar_alertas()`) — one row per alert
+detected by the monitoring pipeline (performance, drift, or prediction volume).
+
+| Column | Type | Description |
+|---|---|---|
+| alert_id | string | Alert ID — `{TIPO}_{timestamp:%Y%m%d_%H%M%S}` (e.g. `PERF_20261205_093000`) |
+| timestamp | timestamp | When the condition was detected |
+| alert_type | string | `performance` / `drift` / `volume` |
+| severity | string | `low` / `medium` / `high` / `critical` |
+| metric_name | string | Metric that triggered the alert (e.g. `auc_roc`, `drift_share`, `n_predictions`) |
+| current_value | double | Observed value of `metric_name` |
+| threshold_value | double | Configured threshold that was crossed |
+| deviation | double | `current_value - threshold_value` |
+| model_version | string | Model version in production at detection time |
+| period_start | date | Reserved for the evaluation window start — always `NULL` today, not populated by `verificar_alertas()` |
+| period_end | date | Reserved for the evaluation window end — always `NULL` today, not populated by `verificar_alertas()` |
+| message | string | Human-readable description (PT-BR) of the alert |
+| status | string | `open` / `acknowledged` / `resolved` — every row is inserted as `open`; the pipeline has no code path that transitions a row to `acknowledged` or `resolved` (manual/external workflow only) |
+| resolved_at | timestamp | When `status` moved to `resolved` — always `NULL` today, since nothing sets it |
+| resolved_by | string | Who resolved it — always `NULL` today, since nothing sets it |
+| created_at | timestamp | Same as `timestamp` (row creation time) |
+| created_by | string | `current_user()` of the Databricks job/run that inserted the row |
+
+`high`/`critical` alerts also trigger `enviar_alertas_por_email()` (see `GUIA_USO.md` →
+"E-mail Alerts for Drift/Performance"); the table remains the source of truth regardless of
+whether the e-mail send succeeds.
+
+#### `model_metrics`, `model_versions`
+Produced by `05_mlops/01_mlops_pipeline.py` — production metrics history and model
+version/governance records. See that notebook for the exact schema (it's self-documenting:
 each table is created right before first use, with an explicit `CREATE TABLE`/`saveAsTable` call).
 
 ---

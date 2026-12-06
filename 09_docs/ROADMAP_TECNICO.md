@@ -222,9 +222,16 @@ primeiro, decisões de produto do dono do projeto por último.
       notebook puxaria `xgboost`/`sklearn`/`mlflow`/`pandas`/`scipy` sem necessidade,
       exigindo essas dependências pesadas no `pytest` da CI só por causa do `import` no
       topo do arquivo.
-- [ ] Documentar a tabela `model_alerts` em `09_docs/DICIONARIO_DADOS.md` — hoje só
+- [x] Documentar a tabela `model_alerts` em `09_docs/DICIONARIO_DADOS.md` — hoje só
       `model_metrics`/`model_alerts`/`model_versions` aparecem juntas num parágrafo corrido,
       sem o detalhamento de colunas que outras tabelas gold têm.
+      **Implementado**: tabela de colunas dedicada pra `model_alerts` (mesmo padrão usado em
+      `model_predictions`/`previsao_valor_inadimplente`), baseada no `CREATE TABLE` real em
+      `05_mlops/01_mlops_pipeline.py` (`verificar_alertas()`). Documentado explicitamente que
+      `period_start`/`period_end`/`resolved_at`/`resolved_by` são sempre `NULL` hoje — o
+      código nunca os popula (sem workflow de resolução de alerta implementado), e que todo
+      alerta é inserido com `status='open'`. `model_metrics`/`model_versions` continuam no
+      parágrafo corrido original, fora do escopo deste item.
 
 ---
 
