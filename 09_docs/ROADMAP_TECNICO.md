@@ -233,12 +233,42 @@ primeiro, decisões de produto do dono do projeto por último.
       alerta é inserido com `status='open'`. `model_metrics`/`model_versions` continuam no
       parágrafo corrido original, fora do escopo deste item.
 
+## Fase J — Modelo e observabilidade (qualidade além do que já funciona)
+
+- [ ] Resolver a divergência já documentada no Model Card do classificador entre
+      `threshold_producao` (0.50, fixo) e `threshold_otimo_f1_encontrado` (calculado na seção
+      "Threshold Tuning" de `04_modeling/01_modelo_classificacao_risco.py`, nunca aplicado às
+      predições reais). Se a decisão de qual threshold usar em produção for de produto (não
+      técnica), marcar `[blocked: ...]` explicando a decisão pendente em vez de escolher por
+      conta própria — mas ao menos tornar o threshold uma constante nomeada e reutilizada
+      (hoje está implícito no `.predict()` do XGBoost), documentando a lacuna de forma mais
+      visível do que hoje (que já existe só no `model_card.json`).
+- [ ] Analisar se vale a pena um split temporal no treino do classificador, em vez do split
+      aleatório estratificado atual sobre um snapshot único (risco de otimismo já citado como
+      `limitacoes_conhecidas` no Model Card). Se os dados sintéticos não tiverem uma dimensão
+      temporal explorável o suficiente para isso fazer sentido, documentar essa conclusão em
+      vez de forçar um split artificial — não é um item que precisa terminar em código.
+- [ ] Notebook "Model Comparison Report" (`04_modeling/05_model_comparison_report.py` ou
+      similar): usar `MlflowClient` pra listar todas as versões registradas de
+      `credit_risk_classifier`, montar uma tabela comparativa (métricas de teste, `cv_auc_mean`,
+      KS, data de registro) por versão, e plotar a evolução dessas métricas ao longo do tempo —
+      hoje não existe visibilidade do histórico de versões num único lugar.
+- [ ] Medir cobertura de testes no CI (`pytest-cov`) e expor isso como badge no README — hoje
+      `.github/workflows/tests.yml` só roda `pytest tests/` sem medir ou reportar cobertura.
+- [ ] Diagrama de arquitetura visual (Mermaid, embutido em Markdown — GitHub renderiza nativamente)
+      complementando (não substituindo) o texto de `09_docs/ARQUITETURA.md`, referenciado também
+      no README raiz. Hoje a arquitetura só existe descrita em texto corrido.
+- [ ] Incluir no `model_card.json` do classificador as top-N features por importância SHAP média
+      (`shap_values` já calculado na seção de explicabilidade do notebook) — hoje o Model Card
+      lista as features usadas/excluídas mas não cruza isso com a explicabilidade já gerada no
+      mesmo notebook.
+
 ---
 
 ## Sequência recomendada
 
-A (feita) → B → C → F → D/E → G → H → I — as duas do meio (D/E) dependem de privilégios de
+A (feita) → B → C → F → D/E → G → H → I → J — as duas do meio (D/E) dependem de privilégios de
 workspace que hoje não são garantidos numa conta trial/acadêmica; os itens
 `[blocked: ...]` ficam documentados como desenho, não implementados, até isso mudar. As
-Fases G, H e I foram adicionadas a partir de pedidos diretos do dono do projeto e seguem o
+Fases G, H, I e J foram adicionadas a partir de pedidos diretos do dono do projeto e seguem o
 mesmo processo de 1 item por dia quando rodadas pela automação.
