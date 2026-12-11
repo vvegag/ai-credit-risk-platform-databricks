@@ -527,10 +527,40 @@ print(f"   - Parâmetros: {params}")
 
 # COMMAND ----------
 
+# DBTITLE 1,Threshold de Decisão em Produção
+# MAGIC %md
+# MAGIC ### Threshold de Decisão em Produção
+# MAGIC **Decisão de negócio pendente do dono do projeto.** O threshold definido na célula
+# MAGIC seguinte é o valor usado para converter probabilidade em predição binária
+# MAGIC (`inadimplente` vs. `adimplente`) tanto na avaliação deste notebook (`X_test`) quanto nas
+# MAGIC predições de produção salvas em `gold.model_predictions`. A seção "Threshold Tuning" mais
+# MAGIC abaixo calcula o threshold que maximiza o F1-score no conjunto de teste
+# MAGIC (`threshold_otimo_f1_encontrado` no Model Card) — esse valor **não** é aplicado
+# MAGIC automaticamente aqui, porque escolher entre o threshold padrão e o threshold ótimo de F1
+# MAGIC envolve um trade-off de negócio entre falso positivo (restringir crédito a bom pagador) e
+# MAGIC falso negativo (aprovar crédito a mau pagador) — uma decisão de produto, não técnica.
+# MAGIC Até essa decisão ser tomada, o notebook usa o threshold padrão do XGBoost (0.50).
+
+# COMMAND ----------
+
+# DBTITLE 1,Definir Threshold de Produção
+# Threshold usado em TODAS as conversões probabilidade -> predição binária deste notebook
+# (avaliação no X_test e predições finais em gold.model_predictions). Antes ficava implícito
+# no comportamento padrão de model.predict() (0.50 hardcoded dentro do XGBoost); agora é uma
+# constante nomeada e reutilizada, tornando a decisão visível em vez de escondida dentro de
+# uma chamada de biblioteca. Ver célula de markdown acima e a seção "Threshold Tuning" para a
+# lacuna com o threshold ótimo de F1.
+THRESHOLD_PRODUCAO = 0.50
+
+print(f"⚠️ Threshold de produção em uso: {THRESHOLD_PRODUCAO:.2f} (decisão de negócio pendente — ver nota acima)")
+
+# COMMAND ----------
+
 # DBTITLE 1,Fazer Predições
-# Fazer predições no conjunto de teste
-y_pred = model.predict(X_test)
+# Fazer predições no conjunto de teste, usando o threshold de produção definido acima
+# explicitamente, em vez do comportamento implícito de model.predict().
 y_pred_proba = model.predict_proba(X_test)[:, 1]
+y_pred = (y_pred_proba >= THRESHOLD_PRODUCAO).astype(int)
 
 print("✅ Predições realizadas no conjunto de teste")
 print(f"\n📊 Exemplos de probabilidades preditas:")
@@ -776,8 +806,12 @@ plt.show()
 
 print(f"\n🎯 Threshold Ótimo: {best_threshold:.2f}")
 print(f"🎯 F1-Score no threshold ótimo: {best_f1:.4f}")
-print(f"🎯 F1-Score no threshold padrão (0.50): {f1:.4f}")
+print(f"🎯 F1-Score no threshold de produção ({THRESHOLD_PRODUCAO:.2f}): {f1:.4f}")
 print(f"\n💡 Melhoria: {(best_f1 - f1)*100:.2f}% no F1-Score")
+if abs(best_threshold - THRESHOLD_PRODUCAO) > 1e-9:
+    print(f"\n⚠️ Threshold de produção ({THRESHOLD_PRODUCAO:.2f}) difere do threshold ótimo de F1 "
+          f"({best_threshold:.2f}) — decisão de negócio pendente do dono do projeto (ver seção "
+          f"'Threshold de Decisão em Produção' acima).")
 
 # COMMAND ----------
 
@@ -1001,10 +1035,11 @@ model_card = {
         "scale_pos_weight": round(float(scale_pos_weight), 4),
     },
     "threshold_decisao": {
-        "threshold_producao": 0.50,
-        "descricao_producao": "predições salvas em gold.model_predictions e model.predict() "
-                               "usam o threshold padrão do XGBoost (0.50), não o threshold "
-                               "ótimo abaixo",
+        "threshold_producao": THRESHOLD_PRODUCAO,
+        "descricao_producao": "predições salvas em gold.model_predictions e a avaliação deste "
+                               "notebook usam a constante THRESHOLD_PRODUCAO (definida "
+                               "explicitamente na seção 'Threshold de Decisão em Produção', "
+                               "hoje igual ao padrão do XGBoost), não o threshold ótimo abaixo",
         "threshold_otimo_f1_encontrado": round(float(best_threshold), 2),
         "f1_no_threshold_otimo": round(float(best_f1), 4),
         "f1_no_threshold_producao": round(float(f1), 4),
@@ -1028,8 +1063,8 @@ model_card = {
         "não valida estabilidade do modelo em dados futuros/mais recentes",
         "KS de teste pode estar inflado pela separabilidade artificial dos dados sintéticos "
         "(ver alerta de KS suspeito no notebook, limiar 0.70)",
-        "Threshold de produção (0.50) não é o threshold ótimo de F1-score encontrado na "
-        "tunagem — ver 'threshold_decisao' acima",
+        f"Threshold de produção ({THRESHOLD_PRODUCAO:.2f}) não é o threshold ótimo de F1-score "
+        "encontrado na tunagem — ver 'threshold_decisao' acima",
     ],
 }
 mlflow.log_dict(model_card, "model_card.json")
@@ -1106,8 +1141,11 @@ except Exception as e:
     champion_model = mlflow.xgboost.load_model(FALLBACK_MODEL_PATH)
     print(f"✅ Modelo carregado do fallback: {FALLBACK_MODEL_PATH}")
 
-y_full_pred = champion_model.predict(X_full)
 y_full_pred_proba = champion_model.predict_proba(X_full)[:, 1]
+# Mesmo THRESHOLD_PRODUCAO definido na seção "Threshold de Decisão em Produção" — garante que
+# a tabela final de predições use o mesmo threshold da avaliação acima, em vez do comportamento
+# implícito (e potencialmente divergente) de champion_model.predict().
+y_full_pred = (y_full_pred_proba >= THRESHOLD_PRODUCAO).astype(int)
 
 # Recuperar informações originais (id_cliente, perfil_comportamental)
 df_predictions = df_pd[['id_cliente', 'perfil_comportamental']].copy()
@@ -1203,7 +1241,9 @@ print("\n💡 INSIGHTS DE NEGÓCIO:")
 print("  1. O modelo consegue identificar padrões de inadimplência com boa precisão")
 print("  2. Features comportamentais (recência, frequência, valor) são cruciais")
 print("  3. SHAP values fornecem explicabilidade para cada predição")
-print("  4. O threshold pode ser ajustado conforme o trade-off desejado entre FP e FN")
+print(f"  4. Threshold de produção ({THRESHOLD_PRODUCAO:.2f}) difere do threshold ótimo de F1 "
+      f"({best_threshold:.2f}) — decisão de negócio pendente do dono do projeto sobre o "
+      f"trade-off entre falso positivo e falso negativo (ver 'Threshold de Decisão em Produção')")
 
 print("\n📦 ARTEFATOS GERADOS:")
 if _registry_ok:

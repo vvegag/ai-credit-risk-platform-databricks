@@ -235,7 +235,7 @@ primeiro, decisões de produto do dono do projeto por último.
 
 ## Fase J — Modelo e observabilidade (qualidade além do que já funciona)
 
-- [ ] Resolver a divergência já documentada no Model Card do classificador entre
+- [x] Resolver a divergência já documentada no Model Card do classificador entre
       `threshold_producao` (0.50, fixo) e `threshold_otimo_f1_encontrado` (calculado na seção
       "Threshold Tuning" de `04_modeling/01_modelo_classificacao_risco.py`, nunca aplicado às
       predições reais). Se a decisão de qual threshold usar em produção for de produto (não
@@ -243,6 +243,19 @@ primeiro, decisões de produto do dono do projeto por último.
       conta própria — mas ao menos tornar o threshold uma constante nomeada e reutilizada
       (hoje está implícito no `.predict()` do XGBoost), documentando a lacuna de forma mais
       visível do que hoje (que já existe só no `model_card.json`).
+      **Implementado**: a decisão de QUAL threshold usar em produção continua pendente do dono
+      do projeto (trade-off de negócio entre falso positivo e falso negativo, não técnico) —
+      isso não foi decidido aqui. O que foi feito: nova constante `THRESHOLD_PRODUCAO` (nova
+      seção "Threshold de Decisão em Produção", antes da célula "Fazer Predições"), substituindo
+      o 0.50 implícito em `model.predict()` tanto na avaliação em `X_test` quanto nas predições
+      finais salvas em `gold.model_predictions` (antes via `champion_model.predict()`, agora via
+      `champion_model.predict_proba()` + comparação explícita com a constante) — mesmo valor
+      numérico de hoje (0.50), mas agora nomeado e reutilizado num único lugar em vez de
+      implícito em duas chamadas distintas. A lacuna com o threshold ótimo de F1 passou a ser
+      documentada em 3 lugares visíveis no próprio output do notebook (célula de markdown
+      dedicada, print na seção "Threshold Tuning", print no "Resumo Final"), além do
+      `model_card.json` (que também passou a referenciar a constante em vez de um 0.50
+      hardcoded).
 - [ ] Analisar se vale a pena um split temporal no treino do classificador, em vez do split
       aleatório estratificado atual sobre um snapshot único (risco de otimismo já citado como
       `limitacoes_conhecidas` no Model Card). Se os dados sintéticos não tiverem uma dimensão
