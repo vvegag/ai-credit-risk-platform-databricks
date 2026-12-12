@@ -256,11 +256,24 @@ primeiro, decisões de produto do dono do projeto por último.
       dedicada, print na seção "Threshold Tuning", print no "Resumo Final"), além do
       `model_card.json` (que também passou a referenciar a constante em vez de um 0.50
       hardcoded).
-- [ ] Analisar se vale a pena um split temporal no treino do classificador, em vez do split
+- [x] Analisar se vale a pena um split temporal no treino do classificador, em vez do split
       aleatório estratificado atual sobre um snapshot único (risco de otimismo já citado como
       `limitacoes_conhecidas` no Model Card). Se os dados sintéticos não tiverem uma dimensão
       temporal explorável o suficiente para isso fazer sentido, documentar essa conclusão em
       vez de forçar um split artificial — não é um item que precisa terminar em código.
+      **Conclusão: split temporal descartado, não implementado.** `gold.features_ml` é um
+      snapshot único por cliente (sem série temporal de observações repetidas por cliente), e
+      as únicas datas da cadeia (`data_cadastro`/`data_emissao`, geradas em
+      `02_ingestion/01_popular_dados_completos.py` via `random.randint(...)` dias atrás de
+      `datetime.now()`) são sorteadas **independentemente de `categoria_risco`** — o gerador
+      não modela deriva de risco ao longo do tempo. Ordenar clientes por data e usar os mais
+      antigos como treino produziria uma partição estatisticamente equivalente ao split
+      aleatório já usado (mesma distribuição de classes/features), sem validar estabilidade
+      temporal de fato — só a aparência de um split mais rigoroso. Documentado em nova célula
+      de markdown ("Nota: Split Temporal Avaliado e Descartado") logo após o Train/Test Split
+      em `04_modeling/01_modelo_classificacao_risco.py`, e em novo campo
+      `analise_split_temporal` do `model_card.json` (referenciado também em
+      `limitacoes_conhecidas`).
 - [ ] Notebook "Model Comparison Report" (`04_modeling/05_model_comparison_report.py` ou
       similar): usar `MlflowClient` pra listar todas as versões registradas de
       `credit_risk_classifier`, montar uma tabela comparativa (métricas de teste, `cv_auc_mean`,

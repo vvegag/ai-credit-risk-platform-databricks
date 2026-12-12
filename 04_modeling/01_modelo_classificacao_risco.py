@@ -366,6 +366,40 @@ print(y_test.value_counts())
 
 # COMMAND ----------
 
+# DBTITLE 1,Nota: Split Temporal Avaliado e Descartado
+# MAGIC %md
+# MAGIC ### Por que o split acima é aleatório, não temporal
+# MAGIC
+# MAGIC Esta limitação já aparecia documentada no `model_card.json` (`limitacoes_conhecidas`). Avaliamos
+# MAGIC se valeria a pena substituir o split aleatório estratificado acima por um split temporal
+# MAGIC (treinar nos registros mais antigos, testar nos mais recentes), prática padrão em modelos de
+# MAGIC crédito para medir estabilidade ao longo do tempo.
+# MAGIC
+# MAGIC **Conclusão: não há dimensão temporal explorável nos dados sintéticos atuais, então um split
+# MAGIC temporal foi descartado em vez de forçado.**
+# MAGIC
+# MAGIC - `gold.features_ml` é um snapshot único por cliente (uma linha por `id_cliente`), não uma série
+# MAGIC   temporal de observações repetidas — não existem múltiplos "momentos" por cliente para ordenar
+# MAGIC   cronologicamente.
+# MAGIC - As únicas datas da cadeia (`data_cadastro` em `bronze.clientes`, `data_emissao`/`data_vencimento`
+# MAGIC   em `bronze.faturas`, geradas em `02_ingestion/01_popular_dados_completos.py` via
+# MAGIC   `random.randint(...)` dias atrás de `datetime.now()`) são sorteadas **independentemente de
+# MAGIC   `categoria_risco`** — o gerador não modela nenhuma deriva de risco ao longo do tempo, então a
+# MAGIC   data de um registro não carrega sinal sobre se o cliente é ou não inadimplente.
+# MAGIC - Por isso, ordenar clientes por `data_cadastro` e usar os mais antigos como treino / mais
+# MAGIC   recentes como teste produziria uma partição estatisticamente equivalente a um split aleatório
+# MAGIC   (mesma distribuição de classes e de features) — sem o benefício real de validar estabilidade
+# MAGIC   temporal, só a aparência de um split mais rigoroso.
+# MAGIC - As datas também são geradas relativas a `datetime.now()` no momento em que o notebook de
+# MAGIC   ingestão roda, não a uma data de referência fixa — um split por data nem seria reprodutível
+# MAGIC   entre execuções diferentes do pipeline.
+# MAGIC
+# MAGIC A limitação continua registrada no `model_card.json` (`treino.split_treino_teste` e
+# MAGIC `limitacoes_conhecidas`) como um risco real para o dia em que este pipeline for apontado pra
+# MAGIC dados reais, onde deriva temporal de risco de fato existe e precisaria ser validada.
+
+# COMMAND ----------
+
 # DBTITLE 1,Verificar Balanceamento
 # Verificar balanceamento de classes
 train_class_ratio = y_train.value_counts()[0] / y_train.value_counts()[1]
@@ -1031,8 +1065,22 @@ model_card = {
         "split_treino_teste": "80/20 aleatório estratificado (train_test_split, random_state=42) "
                                "sobre um snapshot único dos dados sintéticos — NÃO é um split "
                                "temporal (não há holdout de período mais recente para validar "
-                               "estabilidade ao longo do tempo)",
+                               "estabilidade ao longo do tempo). Ver 'analise_split_temporal' "
+                               "abaixo para a avaliação de por que um split temporal foi "
+                               "descartado em vez de implementado.",
         "scale_pos_weight": round(float(scale_pos_weight), 4),
+    },
+    "analise_split_temporal": {
+        "avaliado": True,
+        "conclusao": "split temporal descartado — dados sintéticos atuais não têm dimensão "
+                     "temporal explorável",
+        "motivo": "gold.features_ml é um snapshot único por cliente (sem série temporal de "
+                  "observações repetidas), e as datas geradas em "
+                  "02_ingestion/01_popular_dados_completos.py (data_cadastro, data_emissao) "
+                  "são sorteadas independentemente de categoria_risco/do target — ordenar por "
+                  "data produziria uma partição estatisticamente equivalente ao split aleatório "
+                  "já usado, sem validar estabilidade temporal de fato. Ver nota 'Split Temporal "
+                  "Avaliado e Descartado' no notebook, logo após o Train/Test Split.",
     },
     "threshold_decisao": {
         "threshold_producao": THRESHOLD_PRODUCAO,
@@ -1060,7 +1108,10 @@ model_card = {
     "limitacoes_conhecidas": [
         "Dados sintéticos — métricas não representam performance em dados reais de produção",
         "Split treino/teste é aleatório estratificado sobre um snapshot único, não temporal — "
-        "não valida estabilidade do modelo em dados futuros/mais recentes",
+        "não valida estabilidade do modelo em dados futuros/mais recentes. Avaliado e "
+        "descartado (não ignorado): ver 'analise_split_temporal' acima — os dados sintéticos "
+        "atuais não têm deriva temporal de risco pra um split por data detectar algo que o "
+        "split aleatório já não cubra",
         "KS de teste pode estar inflado pela separabilidade artificial dos dados sintéticos "
         "(ver alerta de KS suspeito no notebook, limiar 0.70)",
         f"Threshold de produção ({THRESHOLD_PRODUCAO:.2f}) não é o threshold ótimo de F1-score "
