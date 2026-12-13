@@ -126,7 +126,8 @@ ai-credit-risk-platform-databricks/
 │   ├── 02_modelo_regressao.py               # XGBoost Regressor (monetary value at risk)
 │   ├── 03_modelo_forecast_cashflow.py       # Prophet cashflow forecast + irregular-event regressor + Model Card
 │   ├── 04_automl_lightgbm_comparacao.py     # Databricks AutoML + LightGBM vs. manual XGBoost
-│   └── 05_priorizacao_cobranca.py           # Ranks clients by probability × value-at-risk (collection priority)
+│   ├── 05_priorizacao_cobranca.py           # Ranks clients by probability × value-at-risk (collection priority)
+│   └── 06_model_comparison_report.py        # Compares all registered classifier versions (metrics/KS over time)
 ├── 05_mlops/
 │   ├── 01_mlops_pipeline.py            # Retraining, drift checks, metrics/alerts, versioning
 │   └── 02_model_serving_endpoint.py    # Real-time Model Serving endpoint synced to the Champion alias
@@ -282,6 +283,10 @@ Exact metric values depend on the specific synthetic run — check the MLflow ex
       `gold.serving_requests_payload` for drift/quality monitoring
 - [x] **Collection prioritization ranking** combining classifier probability × regressor value-at-risk
       into a single Top-N table (`04_modeling/05_priorizacao_cobranca.py`)
+- [x] **Model Comparison Report** (`04_modeling/06_model_comparison_report.py`) — reads every
+      registered version of `credit_risk_classifier` from the UC Model Registry via `MlflowClient`,
+      builds a comparison table (test metrics, `cv_auc_mean`, KS, registration date, current
+      Champion/Challenger alias) and plots how those metrics evolve across versions
 - [x] **A/B testing methodology** for collection strategies — two-proportion Z-test with confidence
       interval and significance check (`07_monitoring/02_validacao_ab_intervencao_cobranca.py`). Runs on
       a clearly-labeled **synthetic** control/treatment simulation, since no real intervention log exists

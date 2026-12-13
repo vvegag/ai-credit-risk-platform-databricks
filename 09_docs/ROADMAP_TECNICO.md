@@ -274,11 +274,21 @@ primeiro, decisões de produto do dono do projeto por último.
       em `04_modeling/01_modelo_classificacao_risco.py`, e em novo campo
       `analise_split_temporal` do `model_card.json` (referenciado também em
       `limitacoes_conhecidas`).
-- [ ] Notebook "Model Comparison Report" (`04_modeling/05_model_comparison_report.py` ou
+- [x] Notebook "Model Comparison Report" (`04_modeling/05_model_comparison_report.py` ou
       similar): usar `MlflowClient` pra listar todas as versões registradas de
       `credit_risk_classifier`, montar uma tabela comparativa (métricas de teste, `cv_auc_mean`,
       KS, data de registro) por versão, e plotar a evolução dessas métricas ao longo do tempo —
       hoje não existe visibilidade do histórico de versões num único lugar.
+      **Implementado**: `04_modeling/06_model_comparison_report.py` (nome `05_` já estava em uso
+      por `05_priorizacao_cobranca.py`). Usa `MlflowClient.search_model_versions` pra listar todas
+      as versões de `credit_risk_classifier`, `client.get_run(version.run_id)` pra ler as métricas
+      já logadas por `01_modelo_classificacao_risco.py` (`accuracy`, `precision`, `recall`,
+      `f1_score`, `auc_roc`, `cv_auc_mean`, `ks_treino`, `ks_teste`, `ks_diff`), e
+      `get_model_version_by_alias` (mesmo padrão de `01_`/`05_mlops/01_`) pra marcar qual versão é
+      Champion/Challenger hoje. Monta uma tabela comparativa por versão e dois gráficos de
+      evolução (AUC-ROC/CV-AUC e KS treino/teste por versão). Puramente leitura — não treina, não
+      registra, não promove nada. Wired no `databricks.yml` como task `model_comparison_report`
+      (depende de `mlops_pipeline`, roda em paralelo com `monitoring_drift`).
 - [ ] Medir cobertura de testes no CI (`pytest-cov`) e expor isso como badge no README — hoje
       `.github/workflows/tests.yml` só roda `pytest tests/` sem medir ou reportar cobertura.
 - [ ] Diagrama de arquitetura visual (Mermaid, embutido em Markdown — GitHub renderiza nativamente)

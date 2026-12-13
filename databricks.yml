@@ -219,6 +219,20 @@ resources:
           min_retry_interval_millis: 120000
           timeout_seconds: 3600
 
+        # Relatório comparativo entre versões registradas do classificador — leitura pura do
+        # UC Model Registry (sem efeito sobre Champion/Challenger). Depende de mlops_pipeline
+        # para garantir que uma eventual promoção desta execução já apareça na tabela/plots.
+        - task_key: model_comparison_report
+          depends_on:
+            - task_key: mlops_pipeline
+          notebook_task:
+            notebook_path: ./04_modeling/06_model_comparison_report.py
+            base_parameters:
+              catalog: ${var.catalog}
+          max_retries: 1
+          min_retry_interval_millis: 120000
+          timeout_seconds: 3600
+
         # Validação A/B (simulação sintética — ver aviso no próprio notebook) do efeito da
         # intervenção de cobrança sobre a população priorizada. Depende de priorizacao_cobranca,
         # não de monitoring_drift.
@@ -290,6 +304,7 @@ resources:
             - task_key: monitoring_drift
             - task_key: validacao_ab_cobranca
             - task_key: model_serving_endpoint
+            - task_key: model_comparison_report
             - task_key: rag_validacao_prototipo
             - task_key: rag_agent_langchain
           notebook_task:
