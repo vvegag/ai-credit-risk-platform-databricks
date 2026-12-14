@@ -6,6 +6,7 @@
 [![Python](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white)](https://python.org)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Tests](https://github.com/vvegag/ai-credit-risk-platform-databricks/actions/workflows/tests.yml/badge.svg)](https://github.com/vvegag/ai-credit-risk-platform-databricks/actions/workflows/tests.yml)
+[![Coverage](.github/badges/coverage.svg)](https://github.com/vvegag/ai-credit-risk-platform-databricks/actions/workflows/tests.yml)
 
 > 🎯 **End-to-end Machine Learning platform** for credit risk prediction, delinquency forecasting, and automated document validation using **Databricks Lakehouse**.
 >

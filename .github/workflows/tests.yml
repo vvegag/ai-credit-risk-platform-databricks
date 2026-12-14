@@ -7,6 +7,8 @@ name: Tests
 # `VectorSearchClient`/`ChatDatabricks`/`SentenceTransformer` de verdade, então ficam de fora).
 # Não substitui validação no workspace real — os notebooks continuam exigindo Databricks
 # para rodar de fato — mas pega regressões estruturais (ex: leakage) antes do merge.
+# Também mede cobertura (`pytest-cov`, escopo em `.coveragerc`) e, em push direto (não em
+# PR), regenera e commita `.github/badges/coverage.svg`, referenciado no README raiz.
 on:
   push:
     branches: [main, dev]
@@ -16,6 +18,8 @@ on:
 jobs:
   pytest:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -31,7 +35,29 @@ jobs:
       - name: Install test dependencies
         # numpy: pyspark.ml (usado pelos testes de clustering, Fase C do roadmap) depende
         # dele em runtime mas não o declara como dependência do pacote pyspark.
-        run: pip install pytest pyspark numpy
+        # pytest-cov: mede cobertura (ver .coveragerc pro escopo e a justificativa do que
+        # fica de fora).
+        run: pip install pytest pytest-cov pyspark numpy
 
       - name: Run tests
-        run: pytest tests/ 10_rag_agent/tests/test_config.py -v
+        run: >
+          pytest tests/ 10_rag_agent/tests/test_config.py -v
+          --cov --cov-report=term-missing --cov-report=xml
+
+      - name: Gerar badge de cobertura
+        run: python .github/scripts/generate_coverage_badge.py coverage.xml .github/badges/coverage.svg
+
+      - name: Commitar badge de cobertura atualizado
+        # Só em push direto (não em PR, onde o token de forks não tem permissão de escrita).
+        # [skip ci] evita retrigger deste mesmo workflow pelo commit do bot.
+        # continue-on-error: se o repositório não permitir write do GITHUB_TOKEN (configurável
+        # em Settings > Actions > General > Workflow permissions), este passo falha sozinho
+        # sem derrubar o job de testes.
+        if: github.event_name == 'push'
+        continue-on-error: true
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add .github/badges/coverage.svg
+          git diff --staged --quiet || git commit -m "chore: atualizar badge de cobertura de testes [skip ci]"
+          git push origin HEAD:${{ github.ref_name }}

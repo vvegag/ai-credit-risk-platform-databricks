@@ -249,3 +249,11 @@ PySpark 4.x, which requires **Java 17+**; it won't run on Java 8. Check your loc
 `java -version` and install/switch to Java 17+ if needed. The CI pipeline
 (`.github/workflows/tests.yml`) already pins Java 17 via `actions/setup-java`, so this only
 affects running the suite locally.
+
+**Checking test coverage locally** — `pip install pytest-cov` then
+`pytest tests/ 10_rag_agent/tests/test_config.py --cov --cov-report=term-missing` (scope defined
+in `.coveragerc`). CI runs the same command and regenerates `.github/badges/coverage.svg` (shown
+in the root README) on every push to `main`/`dev` — if that commit step ever fails in Actions,
+it's almost certainly because **Settings → Actions → General → Workflow permissions** is set to
+read-only for `GITHUB_TOKEN`; the test job itself still passes either way (`continue-on-error` on
+that one step), so coverage is still measured and printed even if the badge can't be committed.

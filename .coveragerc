@@ -1,0 +1,26 @@
+[run]
+relative_files = True
+# Escopo restrito aos arquivos que `tests/` e `10_rag_agent/tests/test_config.py` de fato
+# executam (via `load_notebook_functions`/`importlib`, ambos preservando o filename real no
+# `compile()`/`spec_from_file_location`, o que permite ao coverage.py mapear a execução de
+# volta pro notebook original). Os demais notebooks do repositório dependem de
+# `dbutils`/`spark` reais de workspace e não rodam em CI (ver ARQUITETURA.md/GUIA_USO.md) —
+# incluí-los aqui só geraria uma métrica de 0% artificial, não uma medida real de cobertura.
+#
+# `05_mlops/01_mlops_pipeline.py` (testado em `tests/test_mlops_pipeline.py`) fica de fora:
+# o coverage.py reparseia o arquivo original do disco pra montar o relatório (independente
+# da execução via `load_notebook_functions`), e esse arquivo tem `%pip install ...` como
+# linha solta (célula de instalação, válida só como magic do Databricks/IPython) — não é
+# Python válido fora desse contexto, então o parser do coverage.py falha
+# (`CoverageWarning: Couldn't parse`) e o arquivo cai do relatório de qualquer forma. O mesmo
+# problema é tratado em `tests/conftest.py::load_notebook_functions` comentando a linha antes
+# do `ast.parse`, mas essa saída não existe para o passo de relatório do coverage.py sem um
+# plugin de parsing dedicado — overkill para uma única linha magic num só arquivo.
+include =
+    03_feature_engineering/03_feature_store_rfm.py
+    03_feature_engineering/04_clustering_features_ml.py
+    10_rag_agent/src/config.py
+
+[report]
+precision = 1
+skip_empty = True

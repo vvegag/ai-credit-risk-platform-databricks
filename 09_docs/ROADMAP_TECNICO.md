@@ -289,8 +289,26 @@ primeiro, decisões de produto do dono do projeto por último.
       evolução (AUC-ROC/CV-AUC e KS treino/teste por versão). Puramente leitura — não treina, não
       registra, não promove nada. Wired no `databricks.yml` como task `model_comparison_report`
       (depende de `mlops_pipeline`, roda em paralelo com `monitoring_drift`).
-- [ ] Medir cobertura de testes no CI (`pytest-cov`) e expor isso como badge no README — hoje
+- [x] Medir cobertura de testes no CI (`pytest-cov`) e expor isso como badge no README — hoje
       `.github/workflows/tests.yml` só roda `pytest tests/` sem medir ou reportar cobertura.
+      **Implementado**: `pytest-cov` adicionado à instalação da CI; `.github/workflows/tests.yml`
+      agora roda com `--cov --cov-report=term-missing --cov-report=xml`, escopo restrito pelo
+      novo `.coveragerc` aos arquivos de notebook que os testes de fato exercitam
+      (`03_feature_engineering/03_feature_store_rfm.py`,
+      `03_feature_engineering/04_clustering_features_ml.py`, `10_rag_agent/src/config.py`) —
+      `05_mlops/01_mlops_pipeline.py` fica de fora porque o parser de relatório do coverage.py
+      não lida com a linha solta `%pip install ...` (válida só como magic Databricks/IPython,
+      mesmo problema que `load_notebook_functions` já trata para `ast.parse`, documentado no
+      próprio `.coveragerc`). Cobertura local hoje: 51.7%. Pra expor como badge sem depender de
+      serviço externo (Codecov) ou de um secret/PAT que não existe neste ambiente (ex: gist
+      token), o badge é um SVG gerado por script próprio em stdlib
+      (`.github/scripts/generate_coverage_badge.py` — o pacote `coverage-badge` do PyPI está
+      quebrado em Python 3.13+, depende de `pkg_resources` removido do `setuptools` recente) e
+      commitado de volta ao repositório pela própria CI (`.github/badges/coverage.svg`,
+      referenciado no README raiz), só em push direto e com `continue-on-error` — se o
+      workflow não tiver permissão de escrita do `GITHUB_TOKEN` (depende de
+      Settings → Actions → General no GitHub, fora do meu alcance aqui), esse passo falha
+      isolado sem derrubar o job de testes; documentado em `09_docs/GUIA_USO.md`.
 - [ ] Diagrama de arquitetura visual (Mermaid, embutido em Markdown — GitHub renderiza nativamente)
       complementando (não substituindo) o texto de `09_docs/ARQUITETURA.md`, referenciado também
       no README raiz. Hoje a arquitetura só existe descrita em texto corrido.

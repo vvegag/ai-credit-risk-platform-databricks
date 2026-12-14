@@ -4,6 +4,12 @@ __pycache__/
 *.egg-info/
 .ipynb_checkpoints/
 
+# Cobertura de testes (gerada por `pytest --cov`; o badge em .github/badges/coverage.svg
+# é commitado pela CI, os artefatos brutos abaixo não)
+.coverage
+coverage.xml
+htmlcov/
+
 # Databricks
 .databricks/
 .databricks-connect
