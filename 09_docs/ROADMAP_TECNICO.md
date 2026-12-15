@@ -309,9 +309,17 @@ primeiro, decisões de produto do dono do projeto por último.
       workflow não tiver permissão de escrita do `GITHUB_TOKEN` (depende de
       Settings → Actions → General no GitHub, fora do meu alcance aqui), esse passo falha
       isolado sem derrubar o job de testes; documentado em `09_docs/GUIA_USO.md`.
-- [ ] Diagrama de arquitetura visual (Mermaid, embutido em Markdown — GitHub renderiza nativamente)
+- [x] Diagrama de arquitetura visual (Mermaid, embutido em Markdown — GitHub renderiza nativamente)
       complementando (não substituindo) o texto de `09_docs/ARQUITETURA.md`, referenciado também
       no README raiz. Hoje a arquitetura só existe descrita em texto corrido.
+      **Implementado**: novo diagrama Mermaid (`flowchart TD`) em `09_docs/ARQUITETURA.md`, logo
+      após o diagrama ASCII já existente (mantido, não substituído) — cobre o grafo completo de
+      componentes (ingestão → bronze/silver/gold → modelagem → UC Model Registry →
+      MLOps/monitoring → RAG), espelhando a numeração 1-7 já usada na seção "Components" logo
+      abaixo. README raiz já tinha um `flowchart BT` simplificado (Bronze→Silver→Gold) na seção
+      Architecture; adicionada uma nota logo abaixo dele referenciando o diagrama completo em
+      `ARQUITETURA.md#-overview`, sem duplicar o conteúdo nem substituir o diagrama simplificado
+      existente.
 - [ ] Incluir no `model_card.json` do classificador as top-N features por importância SHAP média
       (`shap_values` já calculado na seção de explicabilidade do notebook) — hoje o Model Card
       lista as features usadas/excluídas mas não cruza isso com a explicabilidade já gerada no

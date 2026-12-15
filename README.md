@@ -75,6 +75,10 @@ flowchart BT
 
 **Medallion Architecture** with Delta Lake for ACID transactions and Unity Catalog for governance.
 
+> 📐 The diagram above is a simplified data-flow view. See the full component-level diagram
+> (ingestion → modeling → registry → MLOps/monitoring → RAG) in
+> [ARQUITETURA.md](09_docs/ARQUITETURA.md#-overview).
+
 ### 🤖 RAG: Two Implementations (Prototype → Production)
 
 **`06_rag_validation`** (prototype):

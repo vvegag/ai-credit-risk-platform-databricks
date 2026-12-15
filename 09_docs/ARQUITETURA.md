@@ -34,6 +34,95 @@ Databricks with a Medallion architecture and a PySpark-native pipeline.
 └─────────────────────────────────────────────────────────────────┘
 ```
 
+The ASCII diagram above shows the Medallion data flow; the Mermaid diagram below complements it
+with the full component graph (ingestion → modeling → registry → MLOps/monitoring → RAG), matching
+the numbered components described in the next section. GitHub renders this natively, no extra tooling
+needed.
+
+```mermaid
+flowchart TD
+    subgraph ING["1️⃣ Ingestion — 02_ingestion/"]
+        SRC1[Synthetic generator]
+        SRC2[Manual CSVs]
+    end
+
+    subgraph BRZ["🥉 Bronze"]
+        B1[(clientes)]
+        B2[(faturas)]
+        B3[(pagamentos)]
+    end
+
+    subgraph SLV["2️⃣ Silver — 03_feature_engineering/01_"]
+        S1[(clientes)]
+        S2[(faturas_enriquecidas)]
+    end
+
+    subgraph GLD["3️⃣ Gold / Feature Store — 03_feature_engineering/02_-04_"]
+        G1[(features_agregadas)]
+        G2[(features_rfm)]
+        G3[(features_ml)]
+    end
+
+    subgraph MOD["4️⃣ Modeling — 04_modeling/"]
+        M1[Classifier XGBoost+SHAP]
+        M2[Regressor XGBoost]
+        M3[Forecast Prophet]
+        M4[AutoML/LightGBM comparison]
+    end
+
+    subgraph REG["5️⃣ UC Model Registry — Champion/Challenger"]
+        R1[(credit_risk_classifier)]
+        R2[(credit_risk_regressor)]
+        R3[(credit_risk_forecast)]
+    end
+
+    subgraph OPS["6️⃣ MLOps & Monitoring — 05_mlops/, 07_monitoring/"]
+        OP1[Retrain + Drift + Promote]
+        OP2[Model Serving + Inference Tables]
+        OP3[Standalone Drift Detection]
+    end
+
+    subgraph OUT["🥇 Gold Outputs"]
+        O1[(model_predictions)]
+        O2[(model_metrics / alerts / versions)]
+    end
+
+    subgraph RAGX["7️⃣ RAG — 06_rag_validation/, 10_rag_agent/"]
+        RAG1[Prototype: local FAISS]
+        RAG2[Production: Vector Search + LangChain]
+    end
+
+    SRC1 --> B1
+    SRC1 --> B2
+    SRC1 --> B3
+    SRC2 --> B2
+    SRC2 --> B3
+    B1 --> S1
+    B2 --> S2
+    B3 --> S2
+    S1 --> G1
+    S2 --> G1
+    G1 --> G2
+    G2 --> G3
+    G3 --> M1
+    G3 --> M2
+    G3 --> M3
+    G3 --> M4
+    M1 --> R1
+    M2 --> R2
+    M3 --> R3
+    R1 --> OP1
+    OP1 --> O1
+    OP1 --> O2
+    R1 --> OP2
+    OP2 --> O1
+    O1 --> OP3
+```
+
+> **Nota**: o bloco RAG (7️⃣) é intencionalmente desconectado do fluxo principal — ele indexa
+> documentos (contratos, PDFs) de forma independente do pipeline de features/modelagem, não consome
+> nem alimenta `gold.features_ml`.
+
 ---
 
 ## 🧱 Components
