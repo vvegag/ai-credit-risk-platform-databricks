@@ -320,10 +320,18 @@ primeiro, decisões de produto do dono do projeto por último.
       Architecture; adicionada uma nota logo abaixo dele referenciando o diagrama completo em
       `ARQUITETURA.md#-overview`, sem duplicar o conteúdo nem substituir o diagrama simplificado
       existente.
-- [ ] Incluir no `model_card.json` do classificador as top-N features por importância SHAP média
+- [x] Incluir no `model_card.json` do classificador as top-N features por importância SHAP média
       (`shap_values` já calculado na seção de explicabilidade do notebook) — hoje o Model Card
       lista as features usadas/excluídas mas não cruza isso com a explicabilidade já gerada no
       mesmo notebook.
+      **Implementado**: nova célula "SHAP Feature Importance (Média Absoluta)" logo após o
+      cálculo de `shap_values` (seção "7. SHAP Values - Explicabilidade do Modelo"), calculando
+      `shap_mean_abs = np.abs(shap_values).mean(axis=0)` por feature sobre `X_test` — mesmo
+      padrão de `DataFrame` + `sort_values` já usado em `feature_importance_df` (baseada em
+      `model.feature_importances_`, "gain" do XGBoost). Top 10 features por essa métrica
+      (`top_shap_df`) adicionadas ao `model_card.json` num novo campo `explicabilidade_shap`
+      (`metodo` + `top_10_features_shap_mean_abs`), cruzando a explicabilidade SHAP já gerada
+      com a documentação de features do Model Card.
 
 ---
 

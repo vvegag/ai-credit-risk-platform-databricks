@@ -897,6 +897,25 @@ print(f"📊 Shape dos SHAP values: {shap_values.shape}")
 
 # COMMAND ----------
 
+# DBTITLE 1,SHAP Feature Importance (Média Absoluta)
+# Importância global por feature: média do |SHAP value| sobre X_test. Complementa a
+# feature_importance_df (baseada em model.feature_importances_, "gain" do XGBoost) com uma
+# métrica de impacto nas predições de fato, não só na construção das árvores — referenciada
+# no model_card.json mais abaixo (seção "Model Card").
+shap_importance_df = pd.DataFrame({
+    'feature': X_test.columns,
+    'shap_mean_abs': np.abs(shap_values).mean(axis=0)
+}).sort_values('shap_mean_abs', ascending=False).reset_index(drop=True)
+
+top_n_shap = 10
+top_shap_df = shap_importance_df.head(top_n_shap)
+
+print(f"🏆 Top {top_n_shap} Features por Importância Média SHAP (|SHAP value| médio em X_test):")
+for _, row in top_shap_df.iterrows():
+    print(f"  {row['feature']:30s}: {row['shap_mean_abs']:.4f}")
+
+# COMMAND ----------
+
 # DBTITLE 1,SHAP Summary Plot
 # SHAP Summary Plot - Impacto Global
 print("\n📊 SHAP Summary Plot - Impacto Global das Features")
@@ -1104,6 +1123,15 @@ model_card = {
         "ks_treino": round(float(ks_treino), 4),
         "ks_teste": round(float(ks_teste), 4),
         "ks_diff_treino_teste": round(float(ks_diff), 4),
+    },
+    "explicabilidade_shap": {
+        "metodo": "SHAP TreeExplainer — média do |SHAP value| por feature sobre X_test "
+                  "(shap_values já calculado na seção 'SHAP Values - Explicabilidade do "
+                  "Modelo' do notebook, célula 'SHAP Feature Importance (Média Absoluta)')",
+        f"top_{top_n_shap}_features_shap_mean_abs": [
+            {"feature": row['feature'], "shap_mean_abs": round(float(row['shap_mean_abs']), 4)}
+            for _, row in top_shap_df.iterrows()
+        ],
     },
     "limitacoes_conhecidas": [
         "Dados sintéticos — métricas não representam performance em dados reais de produção",
