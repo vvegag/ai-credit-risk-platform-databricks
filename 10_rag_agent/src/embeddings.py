@@ -28,7 +28,9 @@ class EmbeddingModel:
             os.environ["HF_TOKEN"] = self.hf_token
 
         self.model: SentenceTransformer = SentenceTransformer(self.model_name)
-        self.dimension: int = self.model.get_sentence_embedding_dimension()
+        self.dimension: int = (
+            self.model.get_sentence_embedding_dimension() or CONFIG.embedding.dimension
+        )
 
     def encode(
         self, text: Union[str, List[str]], show_progress: bool = False

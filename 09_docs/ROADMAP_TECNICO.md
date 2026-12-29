@@ -338,7 +338,22 @@ primeiro, decisões de produto do dono do projeto por último.
 Itens complementares aos roadmaps técnico e de produto; executáveis no ambiente de desenvolvimento
 sem depender de workspace Databricks estável (semana 29/12/2026 — 02/01/2027).
 
-- [ ] Type hints completos no submódulo RAG (`10_rag_agent/src/`), validação com `mypy`.
+- [x] Type hints completos no submódulo RAG (`10_rag_agent/src/`), validação com `mypy`.
+      **Nota de continuidade**: o type hinting em si (`config.py`, `embeddings.py`,
+      `vector_search.py`, `rag_agent.py`) já tinha sido implementado no commit `0030df8`, mas
+      o checklist não foi marcado `[x]` no mesmo commit (violação da regra 6 deste roadmap) e
+      a validação `mypy` daquele commit rodou sem as dependências do submódulo instaladas
+      (`sentence-transformers`/`langchain-databricks`), então checou os tipos como `Any` sem
+      pegar incompatibilidades reais. Rodando `mypy 10_rag_agent/src/ --ignore-missing-imports`
+      com as dependências de fato instaladas, apareceram 2 erros reais:
+      `EmbeddingModel.dimension` recebendo `get_sentence_embedding_dimension()` (que retorna
+      `Optional[int]`) direto numa variável anotada `int`, e `resposta` recebendo
+      `AIMessage.content` (tipado `str | list[str | dict]` pelo LangChain) numa variável
+      anotada `str`. Corrigidos com fallback pra `CONFIG.embedding.dimension` no primeiro caso
+      (mesmo padrão de fallback já usado em `EmbeddingConfig.__post_init__`) e `str(...)`
+      explícito no segundo. `mypy 10_rag_agent/src/ --ignore-missing-imports`: 0 erros com as
+      dependências reais instaladas. `pytest tests/ 10_rag_agent/tests/test_config.py`: 22/22
+      passando (sem regressão).
 - [ ] Exemplo de integração com CRM (Salesforce placeholder) em `10_rag_agent/examples/crm_integration_example.py`.
 - [ ] Função helper `export_predictions_to_csv()` em novo arquivo `05_mlops/03_export_helpers.py`.
 - [ ] Documentar trade-offs de performance e decisões de design em `09_docs/ARQUITETURA.md`.

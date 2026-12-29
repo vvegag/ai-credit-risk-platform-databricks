@@ -100,9 +100,9 @@ Sua tarefa é responder a pergunta do usuário baseando-se EXCLUSIVAMENTE nos do
         context: str = self._build_context(documentos)
 
         try:
-            resposta: str = self.chain.invoke(
-                {"context": context, "question": question}
-            ).content
+            resposta: str = str(
+                self.chain.invoke({"context": context, "question": question}).content
+            )
 
             return {
                 "resposta": resposta,
