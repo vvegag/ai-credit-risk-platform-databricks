@@ -333,12 +333,23 @@ primeiro, decisões de produto do dono do projeto por último.
       (`metodo` + `top_10_features_shap_mean_abs`), cruzando a explicabilidade SHAP já gerada
       com a documentação de features do Model Card.
 
+## Fase K — Manutenção e qualidade (1 item/dia, sem workspace Databricks real)
+
+Itens complementares aos roadmaps técnico e de produto; executáveis no ambiente de desenvolvimento
+sem depender de workspace Databricks estável (semana 29/12/2026 — 02/01/2027).
+
+- [ ] Type hints completos no submódulo RAG (`10_rag_agent/src/`), validação com `mypy`.
+- [ ] Exemplo de integração com CRM (Salesforce placeholder) em `10_rag_agent/examples/crm_integration_example.py`.
+- [ ] Função helper `export_predictions_to_csv()` em novo arquivo `05_mlops/03_export_helpers.py`.
+- [ ] Documentar trade-offs de performance e decisões de design em `09_docs/ARQUITETURA.md`.
+- [ ] Setup de ambiente local melhorado: `docker-compose.local.yml` com Spark/MinIO/PostgreSQL.
+
 ---
 
 ## Sequência recomendada
 
-A (feita) → B → C → F → D/E → G → H → I → J — as duas do meio (D/E) dependem de privilégios de
+A (feita) → B → C → F → D/E → G → H → I → J → K — as duas do meio (D/E) dependem de privilégios de
 workspace que hoje não são garantidos numa conta trial/acadêmica; os itens
 `[blocked: ...]` ficam documentados como desenho, não implementados, até isso mudar. As
-Fases G, H, I e J foram adicionadas a partir de pedidos diretos do dono do projeto e seguem o
+Fases G, H, I, J e K foram adicionadas a partir de pedidos diretos do dono do projeto e seguem o
 mesmo processo de 1 item por dia quando rodadas pela automação.
