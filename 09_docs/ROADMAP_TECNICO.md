@@ -354,7 +354,15 @@ sem depender de workspace Databricks estável (semana 29/12/2026 — 02/01/2027)
       explícito no segundo. `mypy 10_rag_agent/src/ --ignore-missing-imports`: 0 erros com as
       dependências reais instaladas. `pytest tests/ 10_rag_agent/tests/test_config.py`: 22/22
       passando (sem regressão).
-- [ ] Exemplo de integração com CRM (Salesforce placeholder) em `10_rag_agent/examples/crm_integration_example.py`.
+- [x] Exemplo de integração com CRM (Salesforce placeholder) em `10_rag_agent/examples/crm_integration_example.py`.
+      **Implementado**: notebook Databricks placeholder — `SalesforceNextBestActionClient`
+      (classe stub, sem credencial nem chamada de rede real) traduzindo o Top-N já calculado
+      em `gold.priorizacao_cobranca` (`04_modeling/05_priorizacao_cobranca.py`) em "Next Best
+      Action" simulada por cliente. Documentado explicitamente como ilustração do contrato de
+      integração (não produção, não plugado a nenhum Job), com os passos pendentes (Secret
+      Scope, `simple-salesforce`, de-para de identidade cliente↔CRM, objeto de destino,
+      cadência) listados como decisão de produto do dono do projeto — mesma pendência já
+      registrada na Fase G sobre o bloco "future work" do README.
 - [ ] Função helper `export_predictions_to_csv()` em novo arquivo `05_mlops/03_export_helpers.py`.
 - [ ] Documentar trade-offs de performance e decisões de design em `09_docs/ARQUITETURA.md`.
 - [ ] Setup de ambiente local melhorado: `docker-compose.local.yml` com Spark/MinIO/PostgreSQL.
