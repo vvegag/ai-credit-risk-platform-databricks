@@ -363,7 +363,14 @@ sem depender de workspace Databricks estável (semana 29/12/2026 — 02/01/2027)
       Scope, `simple-salesforce`, de-para de identidade cliente↔CRM, objeto de destino,
       cadência) listados como decisão de produto do dono do projeto — mesma pendência já
       registrada na Fase G sobre o bloco "future work" do README.
-- [ ] Função helper `export_predictions_to_csv()` em novo arquivo `05_mlops/03_export_helpers.py`.
+- [x] Função helper `export_predictions_to_csv()` em novo arquivo `05_mlops/03_export_helpers.py`.
+      **Implementado**: função exporta qualquer tabela de `{catalog}.gold` (default
+      `model_predictions`) pra CSV num Volume do Unity Catalog (`/Volumes/{catalog}/gold/exports/`),
+      mesmo padrão de fallback-para-Volume já usado em `04_modeling/01_modelo_classificacao_risco.py`/
+      `05_mlops/01_mlops_pipeline.py` (DBFS root bloqueado nesta conta). `coalesce(1)` garante um único
+      arquivo de dados por export. Notebook helper puro — não wired em `databricks.yml` (não é uma task
+      do Job, é chamado sob demanda), com execução condicional que só roda se `gold.model_predictions`
+      já existir. Referenciado na listagem de estrutura do `README.md`.
 - [ ] Documentar trade-offs de performance e decisões de design em `09_docs/ARQUITETURA.md`.
 - [ ] Setup de ambiente local melhorado: `docker-compose.local.yml` com Spark/MinIO/PostgreSQL.
 

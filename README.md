@@ -135,7 +135,8 @@ ai-credit-risk-platform-databricks/
 │   └── 06_model_comparison_report.py        # Compares all registered classifier versions (metrics/KS over time)
 ├── 05_mlops/
 │   ├── 01_mlops_pipeline.py            # Retraining, drift checks, metrics/alerts, versioning
-│   └── 02_model_serving_endpoint.py    # Real-time Model Serving endpoint synced to the Champion alias
+│   ├── 02_model_serving_endpoint.py    # Real-time Model Serving endpoint synced to the Champion alias
+│   └── 03_export_helpers.py            # Ad-hoc CSV export of predictions tables to a UC Volume
 ├── 06_rag_validation/
 │   └── 01_rag_notas_fiscais.py         # RAG-style invoice validation (prototype, see note below)
 ├── 07_monitoring/
