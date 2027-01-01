@@ -371,7 +371,15 @@ sem depender de workspace Databricks estável (semana 29/12/2026 — 02/01/2027)
       arquivo de dados por export. Notebook helper puro — não wired em `databricks.yml` (não é uma task
       do Job, é chamado sob demanda), com execução condicional que só roda se `gold.model_predictions`
       já existir. Referenciado na listagem de estrutura do `README.md`.
-- [ ] Documentar trade-offs de performance e decisões de design em `09_docs/ARQUITETURA.md`.
+- [x] Documentar trade-offs de performance e decisões de design em `09_docs/ARQUITETURA.md`.
+      **Implementado**: nova seção "⚖️ Design Trade-offs", logo após "Performance & Delta
+      maintenance"/"Governance" e antes do Roadmap — consolida 8 decisões de "por que isto, não
+      aquilo" (Medallion vs. tabela única, Delta vs. Parquet puro, Champion/Challenger vs. A/B
+      completo, XGBoost vs. LightGBM como classificador governado, Prophet pro forecast, ausência
+      de `.cache()`/`.persist()` no serverless, serverless vs. cluster dimensionado, dados
+      sintéticos vs. dataset real), cada uma com a alternativa considerada e o motivo da escolha
+      pro contexto deste repo. Decisões já detalhadas em outras seções (ex: Model Registry,
+      PySpark-first, Cost governance) são referenciadas, não duplicadas.
 - [ ] Setup de ambiente local melhorado: `docker-compose.local.yml` com Spark/MinIO/PostgreSQL.
 
 ---

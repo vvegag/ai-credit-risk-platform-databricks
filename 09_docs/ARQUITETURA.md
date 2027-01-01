@@ -363,6 +363,58 @@ workspace with the right privileges is available:
 
 ---
 
+## ⚖️ Design Trade-offs
+
+Performance tuning decisions (partitioning, `OPTIMIZE`/`ZORDER`, serverless sizing) are covered
+above. This section collects the broader "why this, not that" design decisions made across the
+project — each with the alternative considered and why it was rejected for this repo's context.
+Decisions already justified in detail elsewhere are referenced, not repeated.
+
+1. **Medallion (Bronze/Silver/Gold) vs. a single flat table** — extra storage and write
+   amplification (the same record persisted 2-3 times) in exchange for debuggability,
+   reprocessability (re-running Silver/Gold without re-ingesting Bronze) and a clear contract per
+   stage. At this repo's scale (low-hundreds-of-MB tables) the storage cost is negligible, so the
+   trade favors Medallion with no real downside here — it would need re-evaluating only at a scale
+   where duplicate storage/write-amplification becomes material.
+2. **Delta Lake vs. plain Parquet** — ACID writes, Time Travel (used for auditability, see
+   Governance below) and declared constraints (Fase F's `ALTER TABLE ... ADD CONSTRAINT`) cost the
+   periodic `OPTIMIZE`/`VACUUM` maintenance described above, which plain Parquet wouldn't need.
+   Accepted because those governance/audit requirements are a harder requirement for a credit-risk
+   system than saving that maintenance cost.
+3. **Champion/Challenger aliases vs. a full A/B testing framework** — `05_mlops/01_mlops_pipeline.py`
+   implements a one-step rollback (current Champion ↔ new Challenger, see "Model Registry" above)
+   rather than routing live traffic across multiple model versions at once. Simpler to reason about
+   and operate, at the cost of not measuring real-world A/B performance before promotion — acceptable
+   here because promotion is decided from held-out test metrics, and there is no live production
+   traffic to split in a portfolio project.
+4. **XGBoost (not LightGBM) as the governed classifier** — `04_automl_lightgbm_comparacao.py` exists
+   purely as a tracked comparison baseline (see "Model Registry" above), not a candidate swap.
+   XGBoost stays the governed model because changing the Champion's algorithm is a product decision
+   with retraining/monitoring-pipeline implications, not something to change on a single comparison
+   run.
+5. **Prophet for cashflow forecasting** — chosen over a custom ARIMA/deep-learning forecaster for
+   interpretability (trend/seasonality decomposition out of the box) and low maintenance. The
+   trade-off is a weaker fit on non-additive seasonality, accepted given the project's 90-day
+   horizon and the synthetic data's simple seasonal pattern.
+6. **No `.cache()`/`.persist()` on Spark DataFrames** (mechanism described in "PySpark-first
+   convention" above) — forced by serverless compute, not chosen for performance: some DataFrames
+   are recomputed from source on every reference instead of cached once. Accepted because Databricks
+   serverless doesn't support `PERSIST TABLE`, and moving those notebooks to a non-serverless cluster
+   just to enable caching would undercut the "Serverless Compute" prerequisite in the README.
+7. **Serverless compute vs. a sized interactive/job cluster** (expanded in "Cost governance" above)
+   — trades per-task cold-start latency and no control over instance type for zero cluster-sizing
+   decisions and pay-per-use billing. Accepted given this project's low, bursty (weekly) usage
+   pattern: an always-on cluster would cost more for idle time than the cold-start latency costs in
+   wall-clock time here.
+8. **Synthetic data generation instead of a real/anonymized dataset** — makes the project runnable
+   by anyone without access to real credit data or an NDA, at the cost of the limitations already
+   tracked in the classifier's Model Card (`limitacoes_conhecidas`: no real temporal drift, KS
+   possibly inflated) and the discarded temporal-split analysis (Fase J). Accepted because a
+   portfolio/demo project's reproducibility requirement outweighs realism here; a real deployment
+   would need to revisit every metric currently validated only against synthetic data.
+
+---
+
 ## 🚀 Roadmap
 
 See the [README](../README.md#-roadmap) for the current split between what's implemented in this
