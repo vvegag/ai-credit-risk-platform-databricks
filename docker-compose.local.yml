@@ -1,0 +1,67 @@
+# Ambiente de desenvolvimento local — Spark (cluster standalone) + MinIO (storage S3-compatível)
+# + PostgreSQL (disponível para quem quiser configurar um Hive Metastore externo/persistente).
+#
+# Objetivo: dar um ambiente mais próximo do que o Databricks oferece (cluster real, não só
+# `local[1]`; storage object-compatível com S3, não só disco local; um banco relacional
+# disponível para metastore persistente) para quem quer experimentar/depurar lógica PySpark
+# localmente, sem precisar de workspace Databricks. NÃO substitui o workspace real — os
+# notebooks deste projeto continuam dependendo de `dbutils`/Unity Catalog/Delta Lake geridos
+# pelo Databricks Runtime, que este compose não replica. Ver 09_docs/GUIA_USO.md para o que dá
+# (e o que não dá) para fazer com isto.
+#
+# Uso:
+#   docker compose -f docker-compose.local.yml up -d
+#   docker compose -f docker-compose.local.yml down -v   # remove também os volumes nomeados
+
+services:
+  spark-master:
+    image: apache/spark:3.5.10-python3
+    container_name: credit-risk-spark-master
+    command: >
+      /opt/spark/bin/spark-class org.apache.spark.deploy.master.Master
+      --host spark-master --port 7077 --webui-port 8080
+    ports:
+      - "7077:7077"  # porta do master (usada em spark-submit --master spark://localhost:7077)
+      - "8080:8080"  # UI do master
+
+  spark-worker:
+    image: apache/spark:3.5.10-python3
+    container_name: credit-risk-spark-worker
+    command: >
+      /opt/spark/bin/spark-class org.apache.spark.deploy.worker.Worker
+      spark://spark-master:7077 --webui-port 8081
+    depends_on:
+      - spark-master
+    ports:
+      - "8081:8081"  # UI do worker
+
+  # Imagem oficial "minio/minio" deixou de estar disponível publicamente no Docker Hub;
+  # "bitnamilegacy/minio" é o fork gratuito equivalente (sem atualizações de segurança, mas
+  # aceitável aqui — uso estritamente local/efêmero, sem dado real nem exposição externa).
+  minio:
+    image: bitnamilegacy/minio:latest
+    container_name: credit-risk-minio
+    environment:
+      - MINIO_ROOT_USER=minioadmin
+      - MINIO_ROOT_PASSWORD=minioadmin123
+    ports:
+      - "9000:9000"  # API S3
+      - "9001:9001"  # console web
+    volumes:
+      - minio_data:/bitnami/minio/data
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: credit-risk-postgres
+    environment:
+      - POSTGRES_USER=credit_risk
+      - POSTGRES_PASSWORD=credit_risk_local
+      - POSTGRES_DB=credit_risk_metastore
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  minio_data:
+  postgres_data:

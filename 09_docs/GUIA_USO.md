@@ -228,6 +228,41 @@ live only inside a workspace:
 
 ---
 
+## 🐳 Local Development Environment (Docker Compose)
+
+`docker-compose.local.yml` (repo root) spins up three services for local experimentation, closer
+to Databricks' real characteristics than the in-process `local[1]` `SparkSession` already used by
+`tests/conftest.py`:
+
+| Service | Image | Purpose |
+|---|---|---|
+| `spark-master` / `spark-worker` | `apache/spark:3.5.10-python3` | A real standalone Spark **cluster** (`spark://localhost:7077`) to `spark-submit` jobs against, instead of only an in-process `local[1]` session. |
+| `minio` | `bitnamilegacy/minio:latest` | S3-compatible object storage, for exercising Spark's `s3a://` connector against something closer to the cloud storage that backs Unity Catalog, instead of only the local filesystem. `minio/minio` is no longer published on Docker Hub (removed from the free tier); `bitnamilegacy/minio` is the closest free, working substitute — fine for this ephemeral, local-only use, not a recommendation for production. |
+| `postgres` | `postgres:16-alpine` | A relational database available for anyone who wants to configure a persistent, external **Hive Metastore** for their local Spark session (`spark.hadoop.javax.jdo.option.ConnectionURL=jdbc:postgresql://localhost:5432/credit_risk_metastore`, plus the `org.postgresql:postgresql` JDBC driver on the classpath) instead of Spark's default in-memory/Derby catalog, which doesn't survive a session restart. Not wired up automatically — schema initialization (`schematool -initSchema`) is a manual, opt-in step, since most local experimentation doesn't need a persistent catalog at all. |
+
+### Usage
+
+```bash
+docker compose -f docker-compose.local.yml up -d     # start all 3 services
+docker compose -f docker-compose.local.yml down -v    # stop and remove volumes
+```
+
+Default credentials (local-only, never use these outside this compose file): MinIO
+`minioadmin` / `minioadmin123` (API on `:9000`, console on `:9001`); Postgres
+`credit_risk` / `credit_risk_local`, database `credit_risk_metastore`.
+
+### What this does *not* replace
+
+This is a **local experimentation aid**, not a Databricks emulator. It does not provide
+`dbutils`, Unity Catalog, managed Delta Lake, or MLflow Model Registry — the notebooks in this
+repo still require a real Databricks workspace to run end-to-end (see
+[Quick Start](../README.md#-quick-start)). It's meant for things like trying out a PySpark
+transformation against a real (not in-process) cluster, or testing `s3a://` reads/writes before
+reasoning about the equivalent Unity Catalog storage location — not for running the pipeline's
+notebooks as-is.
+
+---
+
 ## 🛠️ Troubleshooting
 
 **Table not found** — confirm the `catalog` widget matches where you actually ran setup:

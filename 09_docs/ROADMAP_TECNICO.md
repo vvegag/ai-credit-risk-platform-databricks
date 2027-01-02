@@ -380,7 +380,29 @@ sem depender de workspace Databricks estável (semana 29/12/2026 — 02/01/2027)
       sintéticos vs. dataset real), cada uma com a alternativa considerada e o motivo da escolha
       pro contexto deste repo. Decisões já detalhadas em outras seções (ex: Model Registry,
       PySpark-first, Cost governance) são referenciadas, não duplicadas.
-- [ ] Setup de ambiente local melhorado: `docker-compose.local.yml` com Spark/MinIO/PostgreSQL.
+- [x] Setup de ambiente local melhorado: `docker-compose.local.yml` com Spark/MinIO/PostgreSQL.
+      **Implementado**: `docker-compose.local.yml` na raiz, com 3 serviços — cluster Spark
+      standalone real (`apache/spark:3.5.10-python3`, master+worker via `spark-submit --master
+      spark://localhost:7077`, em vez do `local[1]` in-process já usado em `tests/conftest.py`),
+      MinIO (storage S3-compatível, pra exercitar o conector `s3a://` contra algo mais próximo
+      do storage em nuvem que sustenta o Unity Catalog do que o filesystem local) e PostgreSQL
+      (disponível pra quem quiser configurar um Hive Metastore externo/persistente, em vez do
+      catálogo Derby/em memória padrão do Spark, que não sobrevive a um restart de sessão — não
+      vem pré-configurado, é uso opcional documentado). **Achado durante a validação**: a imagem
+      `minio/minio` não está mais disponível publicamente no Docker Hub (removida do tier
+      gratuito); usado `bitnamilegacy/minio` como substituto gratuito equivalente (aceitável aqui
+      — uso estritamente local/efêmero, sem dado real). As 3 imagens foram de fato baixadas e
+      subidas neste ambiente (`docker compose up`): master e worker do Spark se registraram e
+      executaram um job real (`spark-submit` do exemplo `pi.py`), o MinIO respondeu no endpoint
+      de health e aceitou criação de bucket via `mc`, e o Postgres aceitou conexão via
+      `pg_isready` — não é só um YAML não testado. Documentado em
+      `09_docs/GUIA_USO.md` ("🐳 Local Development Environment") com a tabela de serviços,
+      credenciais padrão (uso local apenas) e o que isto **não** substitui (não emula
+      `dbutils`/Unity Catalog/Delta gerido/MLflow Registry — os notebooks continuam exigindo um
+      workspace Databricks real). Referenciado na listagem de estrutura do `README.md`. Não
+      wired a `databricks.yml`, `tests/` nem à CI — é uma ferramenta de apoio opcional para quem
+      quiser experimentar localmente, não uma dependência do pipeline nem da suíte de testes
+      existente, que continua passando sem Docker.
 
 ---
 

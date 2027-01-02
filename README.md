@@ -156,6 +156,7 @@ ai-credit-risk-platform-databricks/
 ├── .github/workflows/tests.yml         # CI: runs `pytest tests/` on every push/PR
 ├── .gitignore
 ├── databricks.yml                      # Databricks Asset Bundle (job definition, catalog variable)
+├── docker-compose.local.yml            # Local dev aid: Spark cluster + MinIO (S3) + PostgreSQL (see GUIA_USO.md)
 ├── requirements.txt
 ├── LICENSE
 └── README.md
